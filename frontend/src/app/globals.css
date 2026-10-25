@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --background: #FFFFFF;
+  --secondary-bg: #FAF8F5;
+  --main-brown: #6F4E37;
+  --dark-brown: #4A3325;
+  --light-brown: #B08968;
+  --accent-beige: #E8DCCF;
+  --border-color: #E7DED5;
+  --primary-text: #29231F;
+  --secondary-text: #766B63;
+  --success: #387A54;
+  --warning: #B7791F;
+  --error: #B54747;
+  --info: #567A9B;
+}
+
+@theme {
+  --color-primary-bg: var(--background);
+  --color-secondary-bg: var(--secondary-bg);
+  --color-main-brown: var(--main-brown);
+  --color-dark-brown: var(--dark-brown);
+  --color-light-brown: var(--light-brown);
+  --color-accent-beige: var(--accent-beige);
+  --color-border-subtle: var(--border-color);
+  --color-primary-text: var(--primary-text);
+  --color-secondary-text: var(--secondary-text);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+}
+
+body {
+  background-color: var(--secondary-bg);
+  color: var(--primary-text);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom scrollbar for modern school administration UX */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #FAF8F5;
+}
+::-webkit-scrollbar-thumb {
+  background: #D7CCC0;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B08968;
+}
+
+/* Glass and subtle card styles */
+.card-premium {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px 0 rgba(111, 78, 55, 0.05), 0 1px 2px -1px rgba(111, 78, 55, 0.05);
+  transition: all 0.2s ease-in-out;
+}
+
+.card-premium:hover {
+  border-color: #D2C2B2;
+  box-shadow: 0 4px 6px -1px rgba(111, 78, 55, 0.08), 0 2px 4px -2px rgba(111, 78, 55, 0.05);
+}

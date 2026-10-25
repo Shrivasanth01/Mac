@@ -1,0 +1,90 @@
+from datetime import datetime, date
+from typing import Optional
+from sqlalchemy import Column, Integer, String, Text, Boolean, Date, DateTime, ForeignKey, Float
+from sqlalchemy.orm import relationship
+from app.core.database import Base
+from app.models.base import TimestampMixin
+
+
+class Announcement(Base, TimestampMixin):
+    __tablename__ = "announcements"
+
+    id = Column(Integer, primary_key=True, index=True)
+    school_id = Column(Integer, ForeignKey("schools.id", ondelete="CASCADE"), nullable=False, index=True)
+    title = Column(String(255), nullable=False)
+    content = Column(Text, nullable=False)
+    category = Column(String(50), default="General", nullable=False)  # Academic, Circular, Event, Holiday, Emergency, Sports
+    priority = Column(String(20), default="Normal", nullable=False)  # Normal, Important, Urgent
+    target_audience = Column(String(50), default="All", nullable=False)  # All, Students, Parents, Teachers, Staff
+    target_class_id = Column(Integer, ForeignKey("classes.id", ondelete="SET NULL"), nullable=True)
+    author_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    published_date = Column(Date, default=date.today, nullable=False)
+    is_published = Column(Boolean, default=True, nullable=False)
+    attachment_url = Column(String(500), nullable=True)
+
+    # Relationships
+    target_class = relationship("Class")
+    author = relationship("User")
+
+
+class Notification(Base, TimestampMixin):
+    __tablename__ = "notifications"
+
+    id = Column(Integer, primary_key=True, index=True)
+    school_id = Column(Integer, ForeignKey("schools.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    title = Column(String(255), nullable=False)
+    message = Column(Text, nullable=False)
+    type = Column(String(50), default="General", nullable=False)  # Fee Reminder, Attendance Alert, Exam Published, Homework, Announcement, System
+    channel = Column(String(30), default="In-App", nullable=False)  # In-App, SMS, Email, Push
+    link_url = Column(String(255), nullable=True)
+    is_read = Column(Boolean, default=False, nullable=False)
+    read_at = Column(DateTime, nullable=True)
+    delivery_status = Column(String(30), default="Delivered", nullable=False)  # Delivered, Pending, Failed
+
+    # Relationships
+    user = relationship("User")
+
+
+class Homework(Base, TimestampMixin):
+    __tablename__ = "homeworks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    school_id = Column(Integer, ForeignKey("schools.id", ondelete="CASCADE"), nullable=False, index=True)
+    academic_year_id = Column(Integer, ForeignKey("academic_years.id", ondelete="CASCADE"), nullable=False, index=True)
+    class_id = Column(Integer, ForeignKey("classes.id", ondelete="CASCADE"), nullable=False, index=True)
+    section_id = Column(Integer, ForeignKey("sections.id", ondelete="SET NULL"), nullable=True)
+    subject_id = Column(Integer, ForeignKey("subjects.id", ondelete="CASCADE"), nullable=False, index=True)
+    teacher_id = Column(Integer, ForeignKey("teachers.id", ondelete="SET NULL"), nullable=True)
+    
+    title = Column(String(255), nullable=False)
+    description = Column(Text, nullable=False)
+    assigned_date = Column(Date, default=date.today, nullable=False)
+    due_date = Column(Date, nullable=False)
+    attachment_url = Column(String(500), nullable=True)
+    max_marks = Column(Integer, default=20, nullable=False)
+
+    # Relationships
+    class_obj = relationship("Class")
+    section_obj = relationship("Section")
+    subject = relationship("Subject")
+    teacher = relationship("Teacher")
+    submissions = relationship("HomeworkSubmission", back_populates="homework", cascade="all, delete-orphan")
+
+
+class HomeworkSubmission(Base, TimestampMixin):
+    __tablename__ = "homework_submissions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    homework_id = Column(Integer, ForeignKey("homeworks.id", ondelete="CASCADE"), nullable=False, index=True)
+    student_id = Column(Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True)
+    submission_date = Column(DateTime, default=datetime.utcnow, nullable=False)
+    submission_text = Column(Text, nullable=True)
+    attachment_url = Column(String(500), nullable=True)
+    status = Column(String(30), default="Submitted", nullable=False)  # Submitted, Graded, Late
+    marks_obtained = Column(Float, nullable=True)
+    teacher_feedback = Column(Text, nullable=True)
+
+    # Relationships
+    homework = relationship("Homework", back_populates="submissions")
+    student = relationship("Student")
