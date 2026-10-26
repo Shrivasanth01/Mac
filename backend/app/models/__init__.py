@@ -4,10 +4,10 @@ from app.models.school import School, SchoolSetting, AcademicYear
 from app.models.rbac import Role, Permission, RolePermission, UserRole
 from app.models.user import User
 from app.models.audit import AuditLog
-from app.models.academic import Class, Section
+from app.models.academic import Class, Section, StudentEnrollment
 from app.models.teacher import Teacher
 from app.models.student import Student, Guardian, StudentGuardian
-from app.models.admission import AdmissionApplication
+from app.models.admission import AdmissionApplication, AdmissionDocument
 from app.models.subject import Subject, ClassSubject
 from app.models.timetable import TimetablePeriod, TimetableEntry
 from app.models.attendance import StudentAttendance, StaffAttendance
@@ -29,11 +29,13 @@ __all__ = [
     "AuditLog",
     "Class",
     "Section",
+    "StudentEnrollment",
     "Teacher",
     "Student",
     "Guardian",
     "StudentGuardian",
     "AdmissionApplication",
+    "AdmissionDocument",
     "Subject",
     "ClassSubject",
     "TimetablePeriod",

@@ -2,14 +2,15 @@ from sqlalchemy.orm import Session
 from datetime import date, datetime, timedelta
 from app.core.database import SessionLocal, engine, Base
 from app.core.security import get_password_hash
+from sqlalchemy import text
 from app.models.school import School, SchoolSetting, AcademicYear
 from app.models.rbac import Role, Permission, RolePermission, UserRole
 from app.models.user import User
 from app.models.audit import AuditLog
-from app.models.academic import Class, Section
+from app.models.academic import Class, Section, StudentEnrollment
 from app.models.teacher import Teacher
 from app.models.student import Student, Guardian, StudentGuardian
-from app.models.admission import AdmissionApplication
+from app.models.admission import AdmissionApplication, AdmissionDocument
 from app.models.subject import Subject, ClassSubject
 from app.models.timetable import TimetablePeriod, TimetableEntry
 from app.models.attendance import StudentAttendance, StaffAttendance
@@ -72,8 +73,52 @@ PERMISSIONS = [
     ("View Audit Logs", "audit:view", "audit", "Inspect immutable security audit trail"),
 ]
 
+def run_schema_migrations():
+    """Safely add Phase 2 columns to existing SQLite tables if not already present."""
+    with engine.connect() as conn:
+        migrations = [
+            ("academic_years", [("status", "VARCHAR(50) DEFAULT 'Active'")]),
+            ("classes", [("status", "VARCHAR(50) DEFAULT 'Active'"), ("display_order", "INTEGER DEFAULT 1")]),
+            ("sections", [("school_id", "INTEGER DEFAULT 1"), ("status", "VARCHAR(50) DEFAULT 'Active'")]),
+            ("students", [
+                ("middle_name", "VARCHAR(100)"),
+                ("religion", "VARCHAR(50)"),
+                ("mother_tongue", "VARCHAR(50)"),
+                ("emergency_contact", "VARCHAR(50)"),
+                ("medical_notes", "TEXT")
+            ]),
+            ("guardians", [
+                ("alternate_phone", "VARCHAR(50)"),
+                ("city", "VARCHAR(100) DEFAULT 'New Delhi'"),
+                ("state", "VARCHAR(100) DEFAULT 'Delhi'"),
+                ("postal_code", "VARCHAR(20) DEFAULT '110075'"),
+                ("emergency_contact", "VARCHAR(50)"),
+                ("status", "VARCHAR(50) DEFAULT 'Active'")
+            ]),
+            ("teachers", [
+                ("date_of_birth", "DATE"),
+                ("gender", "VARCHAR(20) DEFAULT 'Male'")
+            ]),
+            ("admission_applications", [
+                ("applicant_middle_name", "VARCHAR(100)"),
+                ("remarks", "TEXT")
+            ])
+        ]
+        for table, col_defs in migrations:
+            try:
+                res = conn.execute(text(f"PRAGMA table_info({table})")).fetchall()
+                existing_cols = {row[1] for row in res}
+                for col_name, col_type in col_defs:
+                    if col_name not in existing_cols:
+                        conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_type}"))
+                conn.commit()
+            except Exception:
+                pass
+
+
 def init_db(db: Session):
     Base.metadata.create_all(bind=engine)
+    run_schema_migrations()
 
     # 1. Seed Roles
     role_map = {}
@@ -343,6 +388,22 @@ def init_db(db: Session):
             db.add(guardian)
             db.flush()
             db.add(StudentGuardian(student_id=stu.id, guardian_id=guardian.id, is_primary=True, relationship_name="Father"))
+        
+        # Ensure StudentEnrollment record exists for student
+        if stu:
+            existing_enr = db.query(StudentEnrollment).filter_by(student_id=stu.id, academic_year_id=stu.academic_year_id).first()
+            if not existing_enr:
+                enr = StudentEnrollment(
+                    school_id=stu.school_id,
+                    student_id=stu.id,
+                    academic_year_id=stu.academic_year_id,
+                    class_id=stu.class_id,
+                    section_id=stu.section_id,
+                    roll_number=stu.roll_number,
+                    enrollment_date=stu.admission_date or date(2026, 4, 1),
+                    status="Active"
+                )
+                db.add(enr)
         student_records.append(stu)
 
     # 9. Phase 3: Seed Core Subjects

@@ -1,18 +1,100 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session, joinedload
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, date
 import random
 from app.core.database import get_db
 from app.core.permissions import get_current_active_user, RequireRole
 from app.models.user import User
 from app.models.student import Student, Guardian, StudentGuardian
-from app.models.academic import Class, Section
+from app.models.academic import Class, Section, StudentEnrollment
 from app.models.school import AcademicYear
-from app.schemas.student import StudentOut, StudentCreate, StudentUpdate, GuardianOut
+from app.schemas.student import (
+    StudentOut,
+    StudentCreate,
+    StudentUpdate,
+    StudentStatusUpdate,
+    GuardianOut,
+    StudentGuardianLinkCreate
+)
+from app.schemas.academic import EnrollmentOut
 from app.services.audit_service import log_activity
 
 router = APIRouter()
+
+def get_guardian_outs(guardian_links) -> List[GuardianOut]:
+    guardians = []
+    for gl in guardian_links:
+        if not gl.guardian or gl.guardian.is_deleted:
+            continue
+        g = gl.guardian
+        guardians.append(
+            GuardianOut(
+                id=g.id,
+                school_id=g.school_id,
+                first_name=g.first_name,
+                last_name=g.last_name,
+                full_name=g.full_name,
+                relationship_type=gl.relationship_name or g.relationship_type,
+                phone=g.phone,
+                alternate_phone=g.alternate_phone,
+                email=g.email,
+                occupation=g.occupation,
+                annual_income=g.annual_income,
+                address=g.address,
+                city=g.city,
+                state=g.state,
+                postal_code=g.postal_code,
+                emergency_contact=g.emergency_contact,
+                status=g.status or "Active",
+                is_emergency_contact=g.is_emergency_contact,
+                is_authorized_pickup=g.is_authorized_pickup,
+                children_count=1
+            )
+        )
+    return guardians
+
+
+def format_student_out(st: Student) -> StudentOut:
+    guardians = get_guardian_outs(st.guardian_links) if st.guardian_links else []
+    return StudentOut(
+        id=st.id,
+        school_id=st.school_id,
+        student_id=st.student_id,
+        admission_number=st.admission_number,
+        first_name=st.first_name,
+        middle_name=st.middle_name,
+        last_name=st.last_name,
+        full_name=st.full_name,
+        date_of_birth=st.date_of_birth,
+        gender=st.gender,
+        blood_group=st.blood_group,
+        nationality=st.nationality,
+        religion=st.religion,
+        mother_tongue=st.mother_tongue,
+        category=st.category,
+        primary_phone=st.primary_phone,
+        emergency_contact=st.emergency_contact,
+        email=st.email,
+        address=st.address,
+        city=st.city,
+        state=st.state,
+        postal_code=st.postal_code,
+        avatar_url=st.avatar_url,
+        medical_notes=st.medical_notes,
+        academic_year_id=st.academic_year_id,
+        class_id=st.class_id,
+        section_id=st.section_id,
+        roll_number=st.roll_number,
+        admission_date=st.admission_date,
+        previous_school=st.previous_school,
+        status=st.status,
+        class_name=st.class_obj.name if st.class_obj else None,
+        section_name=st.section_obj.name if st.section_obj else None,
+        academic_year_name=st.academic_year.name if st.academic_year else None,
+        guardians=guardians
+    )
+
 
 @router.get("", response_model=List[StudentOut])
 def list_students(
@@ -20,6 +102,7 @@ def list_students(
     limit: int = Query(50, ge=1, le=100),
     class_id: Optional[int] = None,
     section_id: Optional[int] = None,
+    academic_year_id: Optional[int] = None,
     status: Optional[str] = None,
     search: Optional[str] = None,
     current_user: User = Depends(get_current_active_user),
@@ -41,6 +124,8 @@ def list_students(
         query = query.filter(Student.class_id == class_id)
     if section_id:
         query = query.filter(Student.section_id == section_id)
+    if academic_year_id:
+        query = query.filter(Student.academic_year_id == academic_year_id)
     if status:
         query = query.filter(Student.status == status)
     if search:
@@ -53,62 +138,7 @@ def list_students(
         )
 
     students = query.order_by(Student.id.desc()).offset(skip).limit(limit).all()
-
-    result = []
-    for st in students:
-        guardians = [
-            GuardianOut(
-                id=gl.guardian.id,
-                first_name=gl.guardian.first_name,
-                last_name=gl.guardian.last_name,
-                full_name=gl.guardian.full_name,
-                relationship_type=gl.relationship_name,
-                phone=gl.guardian.phone,
-                email=gl.guardian.email,
-                occupation=gl.guardian.occupation,
-                annual_income=gl.guardian.annual_income,
-                address=gl.guardian.address,
-                is_emergency_contact=gl.guardian.is_emergency_contact,
-                is_authorized_pickup=gl.guardian.is_authorized_pickup
-            )
-            for gl in st.guardian_links if gl.guardian
-        ]
-
-        result.append(
-            StudentOut(
-                id=st.id,
-                school_id=st.school_id,
-                student_id=st.student_id,
-                admission_number=st.admission_number,
-                first_name=st.first_name,
-                last_name=st.last_name,
-                full_name=st.full_name,
-                date_of_birth=st.date_of_birth,
-                gender=st.gender,
-                blood_group=st.blood_group,
-                nationality=st.nationality,
-                category=st.category,
-                primary_phone=st.primary_phone,
-                email=st.email,
-                address=st.address,
-                city=st.city,
-                state=st.state,
-                postal_code=st.postal_code,
-                avatar_url=st.avatar_url,
-                academic_year_id=st.academic_year_id,
-                class_id=st.class_id,
-                section_id=st.section_id,
-                roll_number=st.roll_number,
-                admission_date=st.admission_date,
-                previous_school=st.previous_school,
-                status=st.status,
-                class_name=st.class_obj.name if st.class_obj else None,
-                section_name=st.section_obj.name if st.section_obj else None,
-                academic_year_name=st.academic_year.name if st.academic_year else None,
-                guardians=guardians
-            )
-        )
-    return result
+    return [format_student_out(st) for st in students]
 
 
 @router.post("", response_model=StudentOut, status_code=status.HTTP_201_CREATED)
@@ -125,37 +155,45 @@ def register_student(
     student_id = f"STU{year_prefix}-{total_count:04d}"
     admission_number = f"ADM-{year_prefix}-{random.randint(1000, 9999)}"
 
+    # Validate mandatory dates
+    if data.date_of_birth >= date.today():
+        raise HTTPException(status_code=400, detail="Date of birth must be in the past")
+
     student = Student(
         school_id=school_id,
         student_id=student_id,
         admission_number=admission_number,
         first_name=data.first_name,
+        middle_name=data.middle_name,
         last_name=data.last_name,
         date_of_birth=data.date_of_birth,
         gender=data.gender,
         blood_group=data.blood_group,
         nationality=data.nationality,
+        religion=data.religion,
+        mother_tongue=data.mother_tongue,
         category=data.category,
         primary_phone=data.primary_phone,
+        emergency_contact=data.emergency_contact,
         email=data.email,
         address=data.address,
         city=data.city,
         state=data.state,
         postal_code=data.postal_code,
         avatar_url=data.avatar_url,
+        medical_notes=data.medical_notes,
         academic_year_id=data.academic_year_id,
         class_id=data.class_id,
         section_id=data.section_id,
         roll_number=data.roll_number,
         admission_date=data.admission_date,
         previous_school=data.previous_school,
-        status=data.status
+        status=data.status or "Active"
     )
     db.add(student)
     db.flush()
 
     # Create & link guardians if provided
-    created_guardians = []
     for idx, g in enumerate(data.guardians):
         guardian = Guardian(
             school_id=school_id,
@@ -163,10 +201,16 @@ def register_student(
             last_name=g.last_name,
             relationship_type=g.relationship_type,
             phone=g.phone,
+            alternate_phone=g.alternate_phone,
             email=g.email,
             occupation=g.occupation,
             annual_income=g.annual_income,
             address=g.address,
+            city=g.city or "New Delhi",
+            state=g.state or "Delhi",
+            postal_code=g.postal_code or "110075",
+            emergency_contact=g.emergency_contact,
+            status="Active",
             is_emergency_contact=g.is_emergency_contact,
             is_authorized_pickup=g.is_authorized_pickup
         )
@@ -180,22 +224,21 @@ def register_student(
             relationship_name=g.relationship_type
         )
         db.add(link)
-        created_guardians.append(
-            GuardianOut(
-                id=guardian.id,
-                first_name=guardian.first_name,
-                last_name=guardian.last_name,
-                full_name=guardian.full_name,
-                relationship_type=guardian.relationship_type,
-                phone=guardian.phone,
-                email=guardian.email,
-                occupation=guardian.occupation,
-                annual_income=guardian.annual_income,
-                address=guardian.address,
-                is_emergency_contact=guardian.is_emergency_contact,
-                is_authorized_pickup=guardian.is_authorized_pickup
-            )
-        )
+
+    # Automatically create initial StudentEnrollment record
+    enrollment = StudentEnrollment(
+        school_id=school_id,
+        student_id=student.id,
+        academic_year_id=data.academic_year_id,
+        class_id=data.class_id,
+        section_id=data.section_id,
+        roll_number=data.roll_number,
+        enrollment_date=data.admission_date,
+        status="Active",
+        previous_class=data.previous_school,
+        remarks="Initial enrollment on registration"
+    )
+    db.add(enrollment)
 
     db.commit()
     db.refresh(student)
@@ -209,42 +252,7 @@ def register_student(
         details={"name": student.full_name, "student_id": student.student_id, "class_id": student.class_id}
     )
 
-    c = db.query(Class).filter(Class.id == student.class_id).first()
-    sec = db.query(Section).filter(Section.id == student.section_id).first() if student.section_id else None
-    ay = db.query(AcademicYear).filter(AcademicYear.id == student.academic_year_id).first()
-
-    return StudentOut(
-        id=student.id,
-        school_id=student.school_id,
-        student_id=student.student_id,
-        admission_number=student.admission_number,
-        first_name=student.first_name,
-        last_name=student.last_name,
-        full_name=student.full_name,
-        date_of_birth=student.date_of_birth,
-        gender=student.gender,
-        blood_group=student.blood_group,
-        nationality=student.nationality,
-        category=student.category,
-        primary_phone=student.primary_phone,
-        email=student.email,
-        address=student.address,
-        city=student.city,
-        state=student.state,
-        postal_code=student.postal_code,
-        avatar_url=student.avatar_url,
-        academic_year_id=student.academic_year_id,
-        class_id=student.class_id,
-        section_id=student.section_id,
-        roll_number=student.roll_number,
-        admission_date=student.admission_date,
-        previous_school=student.previous_school,
-        status=student.status,
-        class_name=c.name if c else None,
-        section_name=sec.name if sec else None,
-        academic_year_name=ay.name if ay else None,
-        guardians=created_guardians
-    )
+    return get_student_details(student.id, current_user, db)
 
 
 @router.get("/{student_id}", response_model=StudentOut)
@@ -267,56 +275,7 @@ def get_student_details(
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
 
-    guardians = [
-        GuardianOut(
-            id=gl.guardian.id,
-            first_name=gl.guardian.first_name,
-            last_name=gl.guardian.last_name,
-            full_name=gl.guardian.full_name,
-            relationship_type=gl.relationship_name,
-            phone=gl.guardian.phone,
-            email=gl.guardian.email,
-            occupation=gl.guardian.occupation,
-            annual_income=gl.guardian.annual_income,
-            address=gl.guardian.address,
-            is_emergency_contact=gl.guardian.is_emergency_contact,
-            is_authorized_pickup=gl.guardian.is_authorized_pickup
-        )
-        for gl in student.guardian_links if gl.guardian
-    ]
-
-    return StudentOut(
-        id=student.id,
-        school_id=student.school_id,
-        student_id=student.student_id,
-        admission_number=student.admission_number,
-        first_name=student.first_name,
-        last_name=student.last_name,
-        full_name=student.full_name,
-        date_of_birth=student.date_of_birth,
-        gender=student.gender,
-        blood_group=student.blood_group,
-        nationality=student.nationality,
-        category=student.category,
-        primary_phone=student.primary_phone,
-        email=student.email,
-        address=student.address,
-        city=student.city,
-        state=student.state,
-        postal_code=student.postal_code,
-        avatar_url=student.avatar_url,
-        academic_year_id=student.academic_year_id,
-        class_id=student.class_id,
-        section_id=student.section_id,
-        roll_number=student.roll_number,
-        admission_date=student.admission_date,
-        previous_school=student.previous_school,
-        status=student.status,
-        class_name=student.class_obj.name if student.class_obj else None,
-        section_name=student.section_obj.name if student.section_obj else None,
-        academic_year_name=student.academic_year.name if student.academic_year else None,
-        guardians=guardians
-    )
+    return format_student_out(student)
 
 
 @router.put("/{student_id}", response_model=StudentOut)
@@ -349,3 +308,169 @@ def update_student(
         )
 
     return get_student_details(student.id, current_user, db)
+
+
+@router.patch("/{student_id}/status", response_model=StudentOut)
+def update_student_status(
+    student_id: int,
+    data: StudentStatusUpdate,
+    current_user: User = Depends(RequireRole(["super_admin", "school_admin", "principal"])),
+    db: Session = Depends(get_db)
+):
+    student = db.query(Student).filter(Student.id == student_id, Student.is_deleted == False).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    old_status = student.status
+    student.status = data.status
+    db.commit()
+    db.refresh(student)
+
+    log_activity(
+        db=db,
+        user=current_user,
+        action="STUDENT_STATUS_UPDATED",
+        entity_type="Student",
+        entity_id=str(student.id),
+        details={"old_status": old_status, "new_status": student.status}
+    )
+    return get_student_details(student.id, current_user, db)
+
+
+@router.get("/{student_id}/enrollments", response_model=List[EnrollmentOut])
+def get_student_enrollments(
+    student_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    student = db.query(Student).filter(Student.id == student_id, Student.is_deleted == False).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    enrollments = (
+        db.query(StudentEnrollment)
+        .options(
+            joinedload(StudentEnrollment.academic_year),
+            joinedload(StudentEnrollment.class_obj),
+            joinedload(StudentEnrollment.section_obj)
+        )
+        .filter(StudentEnrollment.student_id == student_id, StudentEnrollment.is_deleted == False)
+        .order_by(StudentEnrollment.enrollment_date.desc())
+        .all()
+    )
+
+    res = []
+    for enr in enrollments:
+        res.append(
+            EnrollmentOut(
+                id=enr.id,
+                school_id=enr.school_id,
+                student_id=enr.student_id,
+                student_name=student.full_name,
+                admission_number=student.admission_number,
+                academic_year_id=enr.academic_year_id,
+                academic_year_name=enr.academic_year.name if enr.academic_year else None,
+                class_id=enr.class_id,
+                class_name=enr.class_obj.name if enr.class_obj else None,
+                section_id=enr.section_id,
+                section_name=enr.section_obj.name if enr.section_obj else None,
+                roll_number=enr.roll_number,
+                enrollment_date=enr.enrollment_date,
+                status=enr.status,
+                previous_class=enr.previous_class,
+                remarks=enr.remarks,
+                created_at=enr.created_at
+            )
+        )
+    return res
+
+
+@router.get("/{student_id}/guardians", response_model=List[GuardianOut])
+def get_student_guardians(
+    student_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    student = (
+        db.query(Student)
+        .options(joinedload(Student.guardian_links).joinedload(StudentGuardian.guardian))
+        .filter(Student.id == student_id, Student.is_deleted == False)
+        .first()
+    )
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    return get_guardian_outs(student.guardian_links)
+
+
+@router.post("/{student_id}/guardians", response_model=List[GuardianOut])
+def link_student_guardian(
+    student_id: int,
+    data: StudentGuardianLinkCreate,
+    current_user: User = Depends(RequireRole(["super_admin", "school_admin", "principal"])),
+    db: Session = Depends(get_db)
+):
+    student = db.query(Student).filter(Student.id == student_id, Student.is_deleted == False).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    guardian = db.query(Guardian).filter(Guardian.id == data.guardian_id, Guardian.is_deleted == False).first()
+    if not guardian:
+        raise HTTPException(status_code=404, detail="Guardian not found")
+
+    # Prevent duplicate guardian relationships
+    existing = db.query(StudentGuardian).filter(
+        StudentGuardian.student_id == student_id,
+        StudentGuardian.guardian_id == data.guardian_id
+    ).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="This guardian is already linked to the student")
+
+    link = StudentGuardian(
+        student_id=student_id,
+        guardian_id=data.guardian_id,
+        is_primary=data.is_primary,
+        relationship_name=data.relationship_name
+    )
+    db.add(link)
+    db.commit()
+
+    log_activity(
+        db=db,
+        user=current_user,
+        action="GUARDIAN_LINKED_TO_STUDENT",
+        entity_type="StudentGuardian",
+        entity_id=str(link.id),
+        details={"student_id": student_id, "guardian_id": data.guardian_id}
+    )
+
+    return get_student_guardians(student_id, current_user, db)
+
+
+@router.delete("/{student_id}/guardians/{guardian_id}", status_code=status.HTTP_200_OK)
+def unlink_student_guardian(
+    student_id: int,
+    guardian_id: int,
+    current_user: User = Depends(RequireRole(["super_admin", "school_admin", "principal"])),
+    db: Session = Depends(get_db)
+):
+    link = db.query(StudentGuardian).filter(
+        StudentGuardian.student_id == student_id,
+        StudentGuardian.guardian_id == guardian_id
+    ).first()
+    if not link:
+        raise HTTPException(status_code=404, detail="Guardian link not found for this student")
+
+    db.delete(link)
+    db.commit()
+
+    log_activity(
+        db=db,
+        user=current_user,
+        action="GUARDIAN_UNLINKED_FROM_STUDENT",
+        entity_type="StudentGuardian",
+        entity_id=f"{student_id}_{guardian_id}",
+        details={"student_id": student_id, "guardian_id": guardian_id}
+    )
+
+    return {"message": "Guardian successfully unlinked from student"}

@@ -13,6 +13,8 @@ class Teacher(Base, TimestampMixin):
     employee_id = Column(String(50), unique=True, index=True, nullable=False) # e.g. "EMP-TCH-001"
     first_name = Column(String(100), nullable=False)
     last_name = Column(String(100), nullable=False)
+    date_of_birth = Column(Date, nullable=True)
+    gender = Column(String(20), default="Male", nullable=True)
     email = Column(String(255), unique=True, index=True, nullable=False)
     phone = Column(String(50), nullable=False)
     designation = Column(String(100), default="Teacher") # PGT Mathematics, TGT Science, Primary Teacher

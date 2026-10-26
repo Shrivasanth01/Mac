@@ -14,10 +14,16 @@ class Guardian(Base, TimestampMixin):
     last_name = Column(String(100), nullable=False)
     relationship_type = Column(String(50), default="Parent") # Father, Mother, Legal Guardian, Local Guardian
     phone = Column(String(50), nullable=False)
+    alternate_phone = Column(String(50), nullable=True)
     email = Column(String(255), nullable=True)
     occupation = Column(String(100), nullable=True)
     annual_income = Column(String(50), nullable=True)
     address = Column(Text, nullable=True)
+    city = Column(String(100), default="New Delhi", nullable=True)
+    state = Column(String(100), default="Delhi", nullable=True)
+    postal_code = Column(String(20), default="110075", nullable=True)
+    emergency_contact = Column(String(50), nullable=True)
+    status = Column(String(50), default="Active", nullable=False)
     is_emergency_contact = Column(Boolean, default=True)
     is_authorized_pickup = Column(Boolean, default=True)
 
@@ -41,21 +47,26 @@ class Student(Base, TimestampMixin):
     admission_number = Column(String(50), unique=True, index=True, nullable=False) # e.g. "ADM-2026-8801"
     
     first_name = Column(String(100), nullable=False)
+    middle_name = Column(String(100), nullable=True)
     last_name = Column(String(100), nullable=False)
     date_of_birth = Column(Date, nullable=False)
     gender = Column(String(20), nullable=False) # Male, Female, Other
     blood_group = Column(String(10), nullable=True) # A+, B+, O+, AB+, etc.
     nationality = Column(String(50), default="Indian")
+    religion = Column(String(50), nullable=True)
+    mother_tongue = Column(String(50), nullable=True)
     category = Column(String(50), default="General") # General, OBC, SC, ST, EWS
     
     # Contact & Residential
     primary_phone = Column(String(50), nullable=True)
+    emergency_contact = Column(String(50), nullable=True)
     email = Column(String(255), nullable=True)
     address = Column(Text, nullable=False)
     city = Column(String(100), default="New Delhi")
     state = Column(String(100), default="Delhi")
     postal_code = Column(String(20), default="110075")
     avatar_url = Column(String(500), nullable=True)
+    medical_notes = Column(Text, nullable=True)
 
     # Academic Placement
     academic_year_id = Column(Integer, ForeignKey("academic_years.id", ondelete="RESTRICT"), nullable=False, index=True)
@@ -75,9 +86,12 @@ class Student(Base, TimestampMixin):
     academic_year = relationship("AcademicYear")
     guardian_links = relationship("StudentGuardian", back_populates="student", cascade="all, delete-orphan")
     admission_application = relationship("AdmissionApplication", back_populates="student", uselist=False)
+    enrollments = relationship("StudentEnrollment", back_populates="student", cascade="all, delete-orphan", order_by="StudentEnrollment.enrollment_date.desc()")
 
     @property
     def full_name(self) -> str:
+        if self.middle_name:
+            return f"{self.first_name} {self.middle_name} {self.last_name}".strip()
         return f"{self.first_name} {self.last_name}".strip()
 
 

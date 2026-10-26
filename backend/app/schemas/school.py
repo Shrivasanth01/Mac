@@ -52,6 +52,7 @@ class AcademicYearBase(BaseModel):
     name: str
     start_date: date
     end_date: date
+    status: str = "Active"
     is_current: bool = False
     description: Optional[str] = None
 
@@ -62,8 +63,15 @@ class AcademicYearUpdate(BaseModel):
     name: Optional[str] = None
     start_date: Optional[date] = None
     end_date: Optional[date] = None
+    status: Optional[str] = None
     is_current: Optional[bool] = None
     description: Optional[str] = None
+
+class AcademicYearStatusUpdate(BaseModel):
+    status: str
+
+class AcademicYearCurrentUpdate(BaseModel):
+    is_current: bool = True
 
 class AcademicYearOut(AcademicYearBase):
     id: int

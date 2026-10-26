@@ -79,6 +79,7 @@ class AcademicYear(Base, TimestampMixin):
     name = Column(String(50), nullable=False) # e.g. "2026-2027"
     start_date = Column(Date, nullable=False)
     end_date = Column(Date, nullable=False)
+    status = Column(String(50), default="Active", nullable=False) # Active, Inactive, Completed
     is_current = Column(Boolean, default=False, nullable=False)
     description = Column(String(255), nullable=True)
 

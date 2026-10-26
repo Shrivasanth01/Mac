@@ -7,6 +7,11 @@ from app.api.v1.endpoints import (
     dashboard,
     audit,
     academics,
+    academic_years,
+    classes,
+    sections,
+    enrollments,
+    guardians,
     teachers,
     students,
     admissions,
@@ -30,7 +35,12 @@ api_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboar
 api_router.include_router(audit.router, prefix="/audit", tags=["Audit Logs"])
 
 # Phase 2 Endpoints
-api_router.include_router(academics.router, prefix="/academics", tags=["Academics & Classes"])
+api_router.include_router(academic_years.router, prefix="/academic-years", tags=["Academic Years"])
+api_router.include_router(classes.router, prefix="/classes", tags=["Classes"])
+api_router.include_router(sections.router, prefix="/sections", tags=["Sections"])
+api_router.include_router(enrollments.router, prefix="/enrollments", tags=["Student Enrollments"])
+api_router.include_router(guardians.router, prefix="/guardians", tags=["Guardians"])
+api_router.include_router(academics.router, prefix="/academics", tags=["Academics & Classes (Legacy)"])
 api_router.include_router(teachers.router, prefix="/teachers", tags=["Teachers & Faculty"])
 api_router.include_router(students.router, prefix="/students", tags=["Students & Guardians"])
 api_router.include_router(admissions.router, prefix="/admissions", tags=["Admissions Pipeline"])

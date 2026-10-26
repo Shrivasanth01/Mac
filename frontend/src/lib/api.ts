@@ -63,6 +63,7 @@ export interface AcademicYearData {
   start_date: string;
   end_date: string;
   is_current: boolean;
+  status?: string;
   description?: string;
 }
 
@@ -119,10 +120,12 @@ export interface DashboardStats {
 // Phase 2 Types
 export interface SectionItem {
   id: number;
+  school_id?: number;
   class_id: number;
   name: string;
   room_number?: string;
   capacity: number;
+  status?: string;
   class_teacher_id?: number;
   class_teacher_name?: string;
   student_count: number;
@@ -135,6 +138,8 @@ export interface ClassItem {
   code: string;
   stage: string;
   order_index: number;
+  display_order?: number;
+  status?: string;
   description?: string;
   sections: SectionItem[];
   total_students: number;
@@ -143,6 +148,7 @@ export interface ClassItem {
 export interface TeacherItem {
   id: number;
   school_id: number;
+  user_id?: number;
   employee_id: string;
   first_name: string;
   last_name: string;
@@ -155,6 +161,9 @@ export interface TeacherItem {
   experience_years: number;
   joining_date: string;
   employment_status: string;
+  status?: string;
+  date_of_birth?: string;
+  gender?: string;
   avatar_url?: string;
   address?: string;
   specialization?: string;
@@ -163,17 +172,39 @@ export interface TeacherItem {
 
 export interface GuardianItem {
   id: number;
+  school_id?: number;
+  user_id?: number;
   first_name: string;
   last_name: string;
   full_name: string;
   relationship_type: string;
   phone: string;
+  alternate_phone?: string;
   email?: string;
   occupation?: string;
   annual_income?: string;
   address?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  status?: string;
   is_emergency_contact: boolean;
   is_authorized_pickup: boolean;
+}
+
+export interface StudentEnrollmentItem {
+  id: number;
+  student_id: number;
+  academic_year_id: number;
+  class_id: number;
+  section_id?: number;
+  roll_number?: number;
+  enrollment_date: string;
+  status: string;
+  remarks?: string;
+  academic_year_name?: string;
+  class_name?: string;
+  section_name?: string;
 }
 
 export interface StudentItem {
@@ -182,20 +213,25 @@ export interface StudentItem {
   student_id: string;
   admission_number: string;
   first_name: string;
+  middle_name?: string;
   last_name: string;
   full_name: string;
   date_of_birth: string;
   gender: string;
   blood_group?: string;
+  religion?: string;
+  mother_tongue?: string;
   nationality: string;
   category: string;
   primary_phone?: string;
+  emergency_contact?: string;
   email?: string;
   address: string;
   city: string;
   state: string;
   postal_code: string;
   avatar_url?: string;
+  medical_notes?: string;
   academic_year_id: number;
   class_id: number;
   section_id?: number;
@@ -207,6 +243,20 @@ export interface StudentItem {
   section_name?: string;
   academic_year_name?: string;
   guardians: GuardianItem[];
+  enrollments?: StudentEnrollmentItem[];
+}
+
+export interface AdmissionDocumentItem {
+  id: number;
+  application_id: number;
+  document_type: string;
+  file_name: string;
+  file_url: string;
+  is_verified: boolean;
+  verified_at?: string;
+  verified_by?: number;
+  notes?: string;
+  created_at: string;
 }
 
 export interface AdmissionItem {
@@ -214,6 +264,7 @@ export interface AdmissionItem {
   school_id: number;
   application_number: string;
   first_name: string;
+  applicant_middle_name?: string;
   last_name: string;
   applicant_full_name: string;
   date_of_birth: string;
@@ -238,11 +289,14 @@ export interface AdmissionItem {
   previous_class?: string;
   previous_marks_percentage?: number;
   stage: string;
+  status?: string;
+  remarks?: string;
   interview_date?: string;
   assessment_score?: number;
   reviewer_remarks?: string;
   student_id?: number;
   created_at: string;
+  documents?: AdmissionDocumentItem[];
 }
 
 // Token helper
@@ -324,15 +378,31 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(data),
     }),
-  getAcademicYears: () => fetchAPI<AcademicYearData[]>("/schools/academic-years"),
-  createAcademicYear: (data: { name: string; start_date: string; end_date: string; is_current: boolean; description?: string }) =>
-    fetchAPI<AcademicYearData>("/schools/academic-years", {
+  getAcademicYears: () => fetchAPI<AcademicYearData[]>("/academic-years"),
+  getAcademicYearById: (id: number) => fetchAPI<AcademicYearData>(`/academic-years/${id}`),
+  createAcademicYear: (data: { name: string; start_date: string; end_date: string; is_current?: boolean; status?: string; description?: string }) =>
+    fetchAPI<AcademicYearData>("/academic-years", {
       method: "POST",
       body: JSON.stringify(data),
     }),
-  activateAcademicYear: (yearId: number) =>
-    fetchAPI<AcademicYearData>(`/schools/academic-years/${yearId}/activate`, {
+  updateAcademicYear: (id: number, data: Partial<AcademicYearData>) =>
+    fetchAPI<AcademicYearData>(`/academic-years/${id}`, {
       method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  updateAcademicYearStatus: (id: number, status: string) =>
+    fetchAPI<AcademicYearData>(`/academic-years/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  activateAcademicYear: (yearId: number) =>
+    fetchAPI<AcademicYearData>(`/academic-years/${yearId}/current`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_current: true }),
+    }),
+  deleteAcademicYear: (id: number) =>
+    fetchAPI<{ message: string }>(`/academic-years/${id}`, {
+      method: "DELETE",
     }),
 
   // RBAC
@@ -364,36 +434,144 @@ export const api = {
     return fetchAPI<UserSummary[]>(`/users?${q.toString()}`);
   },
 
-  // Phase 2: Academics
-  getClasses: () => fetchAPI<ClassItem[]>("/academics/classes"),
-  createClass: (data: { name: string; code: string; stage: string; order_index: number; description?: string }) =>
-    fetchAPI<ClassItem>("/academics/classes", {
+  // Phase 2: Academic Years & Classes
+  getClasses: (params?: { status?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.status) q.append("status", params.status);
+    return fetchAPI<ClassItem[]>(`/classes?${q.toString()}`);
+  },
+  getClassById: (id: number) => fetchAPI<ClassItem>(`/classes/${id}`),
+  createClass: (data: { name: string; code: string; stage: string; order_index?: number; display_order?: number; description?: string }) =>
+    fetchAPI<ClassItem>("/classes", {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  updateClass: (id: number, data: Partial<ClassItem>) =>
+    fetchAPI<ClassItem>(`/classes/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  updateClassStatus: (id: number, status: string) =>
+    fetchAPI<ClassItem>(`/classes/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  deleteClass: (id: number) =>
+    fetchAPI<{ message: string }>(`/classes/${id}`, {
+      method: "DELETE",
+    }),
+
+  // Phase 2: Sections
+  getSections: (params?: { class_id?: number; status?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    if (params?.status) q.append("status", params.status);
+    return fetchAPI<SectionItem[]>(`/sections?${q.toString()}`);
+  },
+  getSectionById: (id: number) => fetchAPI<SectionItem>(`/sections/${id}`),
   createSection: (data: { class_id: number; name: string; room_number?: string; capacity: number; class_teacher_id?: number }) =>
-    fetchAPI<SectionItem>("/academics/sections", {
+    fetchAPI<SectionItem>("/sections", {
       method: "POST",
       body: JSON.stringify(data),
     }),
   updateSection: (sectionId: number, data: Partial<SectionItem>) =>
-    fetchAPI<SectionItem>(`/academics/sections/${sectionId}`, {
+    fetchAPI<SectionItem>(`/sections/${sectionId}`, {
       method: "PUT",
       body: JSON.stringify(data),
     }),
+  updateSectionStatus: (sectionId: number, status: string) =>
+    fetchAPI<SectionItem>(`/sections/${sectionId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  updateSectionClassTeacher: (sectionId: number, class_teacher_id?: number | null) =>
+    fetchAPI<SectionItem>(`/sections/${sectionId}/class-teacher`, {
+      method: "PATCH",
+      body: JSON.stringify({ class_teacher_id }),
+    }),
+  deleteSection: (sectionId: number) =>
+    fetchAPI<{ message: string }>(`/sections/${sectionId}`, {
+      method: "DELETE",
+    }),
+
+  // Phase 2: Student Enrollments
+  getEnrollments: (params?: { academic_year_id?: number; class_id?: number; section_id?: number; status?: string; student_id?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.academic_year_id) q.append("academic_year_id", params.academic_year_id.toString());
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    if (params?.section_id) q.append("section_id", params.section_id.toString());
+    if (params?.status) q.append("status", params.status);
+    if (params?.student_id) q.append("student_id", params.student_id.toString());
+    return fetchAPI<StudentEnrollmentItem[]>(`/enrollments?${q.toString()}`);
+  },
+  getEnrollmentById: (id: number) => fetchAPI<StudentEnrollmentItem>(`/enrollments/${id}`),
+  createEnrollment: (data: { student_id: number; academic_year_id: number; class_id: number; section_id?: number; roll_number?: number; enrollment_date?: string }) =>
+    fetchAPI<StudentEnrollmentItem>("/enrollments", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateEnrollment: (id: number, data: Partial<StudentEnrollmentItem>) =>
+    fetchAPI<StudentEnrollmentItem>(`/enrollments/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  transferEnrollment: (id: number, data: { class_id: number; section_id?: number; roll_number?: number; remarks?: string }) =>
+    fetchAPI<StudentEnrollmentItem>(`/enrollments/${id}/transfer`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateEnrollmentStatus: (id: number, status: string, remarks?: string) =>
+    fetchAPI<StudentEnrollmentItem>(`/enrollments/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status, remarks }),
+    }),
+
+  // Phase 2: Guardians
+  getGuardians: (params?: { search?: string; status?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.search) q.append("search", params.search);
+    if (params?.status) q.append("status", params.status);
+    return fetchAPI<GuardianItem[]>(`/guardians?${q.toString()}`);
+  },
+  getGuardianById: (id: number) => fetchAPI<GuardianItem>(`/guardians/${id}`),
+  createGuardian: (data: Partial<GuardianItem>) =>
+    fetchAPI<GuardianItem>("/guardians", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateGuardian: (id: number, data: Partial<GuardianItem>) =>
+    fetchAPI<GuardianItem>(`/guardians/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  getGuardianChildren: (id: number) => fetchAPI<StudentItem[]>(`/guardians/${id}/children`),
 
   // Phase 2: Teachers
-  getTeachers: (params?: { department?: string; search?: string }) => {
+  getTeachers: (params?: { department?: string; search?: string; status?: string }) => {
     const q = new URLSearchParams();
     if (params?.department) q.append("department", params.department);
     if (params?.search) q.append("search", params.search);
+    if (params?.status) q.append("status", params.status);
     return fetchAPI<TeacherItem[]>(`/teachers?${q.toString()}`);
   },
+  getTeacherDetails: (id: number) => fetchAPI<TeacherItem>(`/teachers/${id}`),
   createTeacher: (data: any) =>
     fetchAPI<TeacherItem>("/teachers", {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  updateTeacher: (teacherId: number, data: any) =>
+    fetchAPI<TeacherItem>(`/teachers/${teacherId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  updateTeacherStatus: (teacherId: number, status: string) =>
+    fetchAPI<TeacherItem>(`/teachers/${teacherId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  getTeacherSections: (teacherId: number) =>
+    fetchAPI<SectionItem[]>(`/teachers/${teacherId}/sections`),
 
   // Phase 2: Students
   getStudents: (params?: { class_id?: number; section_id?: number; status?: string; search?: string }) => {
@@ -415,18 +593,43 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(data),
     }),
+  updateStudentStatus: (studentId: number, status: string) =>
+    fetchAPI<StudentItem>(`/students/${studentId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  getStudentEnrollments: (studentId: number) =>
+    fetchAPI<StudentEnrollmentItem[]>(`/students/${studentId}/enrollments`),
+  getStudentGuardians: (studentId: number) =>
+    fetchAPI<GuardianItem[]>(`/students/${studentId}/guardians`),
+  linkStudentGuardian: (studentId: number, data: { guardian_id: number; relationship_type: string; is_emergency_contact?: boolean; is_authorized_pickup?: boolean }) =>
+    fetchAPI<{ message: string }>(`/students/${studentId}/guardians`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  unlinkStudentGuardian: (studentId: number, guardianId: number) =>
+    fetchAPI<{ message: string }>(`/students/${studentId}/guardians/${guardianId}`, {
+      method: "DELETE",
+    }),
 
   // Phase 2: Admissions
-  getAdmissions: (params?: { stage?: string; class_id?: number; search?: string }) => {
+  getAdmissions: (params?: { stage?: string; status?: string; class_id?: number; search?: string }) => {
     const q = new URLSearchParams();
     if (params?.stage) q.append("stage", params.stage);
+    if (params?.status) q.append("status", params.status);
     if (params?.class_id) q.append("class_id", params.class_id.toString());
     if (params?.search) q.append("search", params.search);
     return fetchAPI<AdmissionItem[]>(`/admissions?${q.toString()}`);
   },
+  getAdmissionDetails: (id: number) => fetchAPI<AdmissionItem>(`/admissions/${id}`),
   submitApplication: (data: any) =>
     fetchAPI<AdmissionItem>("/admissions", {
       method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateAdmission: (appId: number, data: any) =>
+    fetchAPI<AdmissionItem>(`/admissions/${appId}`, {
+      method: "PUT",
       body: JSON.stringify(data),
     }),
   updateAdmissionStage: (appId: number, data: { stage: string; interview_date?: string; assessment_score?: number; reviewer_remarks?: string }) =>
@@ -434,8 +637,30 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(data),
     }),
-  enrollApplicant: (appId: number, data: { section_id?: number; roll_number?: number; admission_date?: string }) =>
+  updateAdmissionStatus: (appId: number, status: string, remarks?: string) =>
+    fetchAPI<AdmissionItem>(`/admissions/${appId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status, remarks }),
+    }),
+  approveAdmission: (appId: number, remarks?: string) =>
+    fetchAPI<AdmissionItem>(`/admissions/${appId}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ remarks }),
+    }),
+  rejectAdmission: (appId: number, reason: string) =>
+    fetchAPI<AdmissionItem>(`/admissions/${appId}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  enrollApplicant: (appId: number, data: { academic_year_id?: number; class_id?: number; section_id?: number; roll_number?: number; admission_date?: string }) =>
     fetchAPI<AdmissionItem>(`/admissions/${appId}/enroll`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getAdmissionDocuments: (appId: number) =>
+    fetchAPI<AdmissionDocumentItem[]>(`/admissions/${appId}/documents`),
+  uploadAdmissionDocument: (appId: number, data: { document_type: string; file_name: string; file_url: string; notes?: string }) =>
+    fetchAPI<AdmissionDocumentItem>(`/admissions/${appId}/documents`, {
       method: "POST",
       body: JSON.stringify(data),
     }),

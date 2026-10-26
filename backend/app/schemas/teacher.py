@@ -5,6 +5,8 @@ from datetime import date
 class TeacherBase(BaseModel):
     first_name: str
     last_name: str
+    date_of_birth: Optional[date] = None
+    gender: Optional[str] = "Male"
     email: EmailStr
     phone: str
     designation: str = "Teacher"
@@ -24,6 +26,8 @@ class TeacherCreate(TeacherBase):
 class TeacherUpdate(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
+    date_of_birth: Optional[date] = None
+    gender: Optional[str] = None
     phone: Optional[str] = None
     designation: Optional[str] = None
     department: Optional[str] = None
@@ -33,6 +37,9 @@ class TeacherUpdate(BaseModel):
     avatar_url: Optional[str] = None
     address: Optional[str] = None
     specialization: Optional[str] = None
+
+class TeacherStatusUpdate(BaseModel):
+    employment_status: str
 
 class TeacherOut(TeacherBase):
     model_config = ConfigDict(from_attributes=True)
