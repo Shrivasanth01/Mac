@@ -31,11 +31,34 @@ import {
 
 interface SidebarProps {
   userRoles?: string[];
+  collapsed?: boolean;
+  onToggle?: () => void;
+  setCollapsed?: (val: boolean) => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ userRoles = ["super_admin"] }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  userRoles = ["super_admin"],
+  collapsed: controlledCollapsed,
+  onToggle,
+  setCollapsed: controlledSetCollapsed,
+}) => {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+
+  const isControlled = controlledCollapsed !== undefined;
+  const collapsed = isControlled ? controlledCollapsed : internalCollapsed;
+
+  const toggleCollapse = (value?: boolean) => {
+    if (controlledSetCollapsed && value !== undefined) {
+      controlledSetCollapsed(value);
+    } else if (onToggle && value === undefined) {
+      onToggle();
+    } else if (controlledSetCollapsed) {
+      controlledSetCollapsed(!collapsed);
+    } else {
+      setInternalCollapsed((prev) => (value !== undefined ? value : !prev));
+    }
+  };
 
   const isSuperAdminOrSchoolAdmin = userRoles.includes("super_admin") || userRoles.includes("school_admin");
 
@@ -85,40 +108,63 @@ export const Sidebar: React.FC<SidebarProps> = ({ userRoles = ["super_admin"] })
 
   return (
     <aside
-      className={`fixed top-0 left-0 z-40 h-screen transition-all duration-300 flex flex-col bg-white border-r border-[#E7DED5] ${
+      className={`fixed top-0 left-0 z-40 h-screen transition-all duration-300 ease-in-out flex flex-col bg-white border-r border-[#E7DED5] ${
         collapsed ? "w-20" : "w-64"
       }`}
     >
       {/* School Brand Header */}
-      <div className="h-16 flex items-center justify-between px-4 border-b border-[#E7DED5] bg-[#FAF8F5]">
+      <div
+        className={`h-16 flex items-center border-b border-[#E7DED5] bg-[#FAF8F5] transition-all duration-300 ${
+          collapsed
+            ? "justify-center px-2 cursor-pointer hover:bg-[#F3EFEA]"
+            : "justify-between px-4"
+        }`}
+        onClick={collapsed ? () => toggleCollapse(false) : undefined}
+        title={collapsed ? "Click logo to expand sidebar" : undefined}
+      >
         {!collapsed && (
           <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-10 h-10 rounded-lg bg-[#6F4E37] text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+            <Link
+              href="/dashboard"
+              className="w-10 h-10 rounded-lg bg-[#6F4E37] text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0 hover:bg-[#5A3E2C] transition-colors"
+              title="Delhi Public International School"
+            >
               <SchoolIcon className="w-5 h-5 text-[#FAF8F5]" />
-            </div>
-            <div className="truncate">
-              <h1 className="font-semibold text-sm text-[#29231F] truncate leading-tight">
+            </Link>
+            <Link href="/dashboard" className="truncate text-left group">
+              <h1 className="font-semibold text-sm text-[#29231F] truncate leading-tight group-hover:text-[#6F4E37] transition-colors">
                 Delhi Public Intl
               </h1>
               <p className="text-[11px] text-[#766B63] uppercase tracking-wider font-medium">
                 Premium ERP
               </p>
-            </div>
+            </Link>
           </div>
         )}
 
         {collapsed && (
-          <div className="w-10 h-10 mx-auto rounded-lg bg-[#6F4E37] text-white flex items-center justify-center font-bold shadow-sm">
-            <SchoolIcon className="w-5 h-5 text-[#FAF8F5]" />
-          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleCollapse(false);
+            }}
+            className="w-10 h-10 rounded-lg bg-[#6F4E37] text-white flex items-center justify-center font-bold shadow-sm hover:bg-[#5A3E2C] hover:scale-105 active:scale-95 transition-all cursor-pointer group"
+            title="Click to expand navigation"
+            aria-label="Expand sidebar"
+          >
+            <SchoolIcon className="w-5 h-5 text-[#FAF8F5] transition-transform group-hover:scale-110" />
+          </button>
         )}
 
         <button
-          onClick={() => setCollapsed(!collapsed)}
-          className={`p-1.5 rounded-md hover:bg-[#E8DCCF]/50 text-[#766B63] hover:text-[#4A3325] transition-colors ${
+          type="button"
+          onClick={() => toggleCollapse(!collapsed)}
+          className={`p-1.5 rounded-md hover:bg-[#E8DCCF]/50 text-[#766B63] hover:text-[#4A3325] transition-colors cursor-pointer ${
             collapsed ? "hidden" : "block"
           }`}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title="Minimize sidebar"
+          aria-label="Minimize sidebar"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -166,8 +212,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ userRoles = ["super_admin"] })
       {collapsed && (
         <div className="p-3 border-t border-[#E7DED5] flex justify-center bg-[#FAF8F5]">
           <button
-            onClick={() => setCollapsed(false)}
-            className="p-2 rounded-md hover:bg-[#E8DCCF]/50 text-[#766B63] hover:text-[#4A3325] transition-colors"
+            type="button"
+            onClick={() => toggleCollapse(false)}
+            className="p-2 rounded-md hover:bg-[#E8DCCF]/50 text-[#766B63] hover:text-[#4A3325] transition-colors cursor-pointer"
+            title="Expand sidebar"
+            aria-label="Expand sidebar"
           >
             <ChevronRight className="w-5 h-5" />
           </button>

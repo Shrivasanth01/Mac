@@ -15,6 +15,30 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const router = useRouter();
   const [user, setUser] = useState<UserSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("erp_sidebar_collapsed");
+      if (saved !== null) {
+        setCollapsed(saved === "true");
+      }
+    } catch (e) {
+      // ignore
+    }
+  }, []);
+
+  const handleToggle = (forceState?: boolean) => {
+    setCollapsed((prev) => {
+      const next = typeof forceState === "boolean" ? forceState : !prev;
+      try {
+        localStorage.setItem("erp_sidebar_collapsed", String(next));
+      } catch (e) {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     const token = getStoredToken();
@@ -52,12 +76,21 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   return (
     <div className="min-h-screen bg-[#FAF8F5] flex">
       {/* Sidebar */}
-      <Sidebar userRoles={roleSlugs} />
+      <Sidebar
+        userRoles={roleSlugs}
+        collapsed={collapsed}
+        onToggle={() => handleToggle()}
+        setCollapsed={handleToggle}
+      />
 
       {/* Main Content Area */}
-      <div className="flex-1 ml-64 flex flex-col min-h-screen">
+      <div
+        className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out ${
+          collapsed ? "ml-20" : "ml-64"
+        }`}
+      >
         <Topbar user={user} />
-        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-6 max-w-7xl w-full mx-auto transition-all duration-300">{children}</main>
       </div>
     </div>
   );
