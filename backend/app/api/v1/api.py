@@ -16,8 +16,10 @@ from app.api.v1.endpoints import (
     students,
     admissions,
     subjects,
+    subject_allocations,
     timetable,
     attendance,
+    attendance_alerts,
     examinations,
     finance,
     communication,
@@ -47,16 +49,27 @@ api_router.include_router(admissions.router, prefix="/admissions", tags=["Admiss
 
 # Phase 3 Endpoints
 api_router.include_router(subjects.router, prefix="/subjects", tags=["Subjects & Curriculum"])
+api_router.include_router(subject_allocations.router, prefix="/subject-allocations", tags=["Subject Allocations"])
 api_router.include_router(timetable.router, prefix="/timetable", tags=["Timetable & Scheduling"])
+api_router.include_router(timetable.router, prefix="/timetables", tags=["Timetable & Scheduling (Alias)"])
 api_router.include_router(attendance.router, prefix="/attendance", tags=["Attendance Management"])
+api_router.include_router(attendance_alerts.router, prefix="/attendance-alerts", tags=["Attendance Alerts"])
 
 # Phase 4 Endpoints
 api_router.include_router(examinations.router, prefix="/examinations", tags=["Examinations & Report Cards"])
 
-# Phase 5 Endpoints
-api_router.include_router(finance.router, prefix="/fees", tags=["Fees & Financial Management"])
+# Phase 4 / Phase 5: School Fees & Finance Management System
+api_router.include_router(finance.fee_categories_router, prefix="/fee-categories", tags=["Fee Categories"])
+api_router.include_router(finance.fee_structures_router, prefix="/fee-structures", tags=["Fee Structures"])
+api_router.include_router(finance.fee_assignments_router, prefix="/fee-assignments", tags=["Fee Assignments"])
+api_router.include_router(finance.invoices_router, prefix="/invoices", tags=["Invoices"])
+api_router.include_router(finance.payments_router, prefix="/payments", tags=["Payments & Receipts"])
+api_router.include_router(finance.receipts_router, prefix="/receipts", tags=["Receipts"])
+api_router.include_router(finance.scholarships_router, prefix="/scholarships", tags=["Discounts & Scholarships"])
+api_router.include_router(finance.refunds_router, prefix="/refunds", tags=["Refunds & Reversals"])
+api_router.include_router(finance.finance_router, prefix="/finance", tags=["Finance Dashboard & Reports"])
+api_router.include_router(finance.router, prefix="/fees", tags=["Fees & Financial Management (Compatibility)"])
 
 # Phase 6 Endpoints
 api_router.include_router(communication.router, prefix="/communication", tags=["Communication & Notifications"])
 api_router.include_router(portals.router, prefix="/portals", tags=["Parent & Student Portals"])
-

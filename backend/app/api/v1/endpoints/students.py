@@ -137,7 +137,7 @@ def list_students(
             (Student.admission_number.ilike(s))
         )
 
-    students = query.order_by(Student.id.desc()).offset(skip).limit(limit).all()
+    students = query.order_by(Student.id.asc()).offset(skip).limit(limit).all()
     return [format_student_out(st) for st in students]
 
 
@@ -474,3 +474,187 @@ def unlink_student_guardian(
     )
 
     return {"message": "Guardian successfully unlinked from student"}
+
+
+# --- Student Fee Statement & Adjustments ---
+from app.models.finance import Invoice, Payment, StudentFeeAdjustment
+from app.schemas.finance import StudentFeeStatementOut, StudentFeeAdjustmentCreate, StudentFeeAdjustmentOut, InvoiceOut, InvoiceItemOut, PaymentOut
+
+@router.get("/{student_id}/fee-statement", response_model=StudentFeeStatementOut)
+def get_student_fee_statement(
+    student_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    school_id = current_user.school_id or 1
+    student = db.query(Student).filter(Student.id == student_id, Student.school_id == school_id).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    invoices = (
+        db.query(Invoice)
+        .options(
+            joinedload(Invoice.items),
+            joinedload(Invoice.payments),
+            joinedload(Invoice.class_obj),
+            joinedload(Invoice.section_obj)
+        )
+        .filter(Invoice.student_id == student_id, Invoice.school_id == school_id, Invoice.is_deleted == False)
+        .order_by(Invoice.due_date.asc())
+        .all()
+    )
+
+    payments = (
+        db.query(Payment)
+        .options(joinedload(Payment.invoice))
+        .filter(Payment.student_id == student_id, Payment.school_id == school_id)
+        .order_by(Payment.payment_date.desc())
+        .all()
+    )
+
+    total_invoiced = sum(i.total_amount for i in invoices if i.status != "Cancelled")
+    total_paid = sum(p.amount for p in payments if p.status == "Success")
+    total_due = sum(i.due_amount for i in invoices if i.status != "Cancelled")
+
+    invoices_out = [
+        InvoiceOut(
+            id=i.id,
+            school_id=i.school_id,
+            academic_year_id=i.academic_year_id,
+            invoice_number=i.invoice_number,
+            student_id=i.student_id,
+            class_id=i.class_id,
+            section_id=i.section_id,
+            title=i.title,
+            subtotal_amount=i.subtotal_amount,
+            discount_amount=i.discount_amount,
+            scholarship_amount=i.scholarship_amount or 0.0,
+            late_fee_amount=i.late_fee_amount,
+            tax_amount=i.tax_amount or 0.0,
+            total_amount=i.total_amount,
+            paid_amount=i.paid_amount,
+            due_amount=i.due_amount,
+            due_date=i.due_date,
+            status=i.status,
+            notes=i.notes,
+            created_at=i.created_at,
+            student_name=student.full_name,
+            student_code=student.student_id,
+            admission_number=student.admission_number,
+            class_name=i.class_obj.name if i.class_obj else None,
+            section_name=i.section_obj.name if i.section_obj else None,
+            items=[
+                InvoiceItemOut(
+                    id=it.id,
+                    invoice_id=it.invoice_id,
+                    fee_category=it.fee_category,
+                    description=it.description,
+                    amount=it.amount
+                )
+                for it in i.items
+            ],
+            payments=[]
+        )
+        for i in invoices
+    ]
+
+    receipts_out = [
+        PaymentOut(
+            id=p.id,
+            school_id=p.school_id,
+            invoice_id=p.invoice_id,
+            student_id=p.student_id,
+            receipt_number=p.receipt_number,
+            amount=p.amount,
+            payment_method=p.payment_method,
+            payment_date=p.payment_date,
+            transaction_reference=p.transaction_reference,
+            external_transaction_id=p.external_transaction_id,
+            refunded_amount=p.refunded_amount or 0.0,
+            status=p.status,
+            notes=p.notes,
+            created_at=p.created_at,
+            student_name=student.full_name,
+            student_code=student.student_id,
+            invoice_number=p.invoice.invoice_number if p.invoice else None
+        )
+        for p in payments
+    ]
+
+    cls_name = db.query(Class.name).filter(Class.id == student.class_id).scalar() if student.class_id else None
+    sec_name = db.query(Section.name).filter(Section.id == student.section_id).scalar() if student.section_id else None
+
+    return StudentFeeStatementOut(
+        student_id=student.id,
+        student_name=student.full_name,
+        student_code=student.student_id,
+        admission_number=student.admission_number,
+        class_name=cls_name,
+        section_name=sec_name,
+        total_invoiced=total_invoiced,
+        total_paid=total_paid,
+        total_outstanding=total_due,
+        invoices=invoices_out,
+        receipts=receipts_out
+    )
+
+@router.post("/{student_id}/fee-adjustments", response_model=StudentFeeAdjustmentOut, status_code=status.HTTP_201_CREATED)
+def create_student_fee_adjustment(
+    student_id: int,
+    data: StudentFeeAdjustmentCreate,
+    current_user: User = Depends(RequireRole(["super_admin", "school_admin", "accountant"])),
+    db: Session = Depends(get_db)
+):
+    school_id = current_user.school_id or 1
+    student = db.query(Student).filter(Student.id == student_id, Student.school_id == school_id).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    adj = StudentFeeAdjustment(
+        school_id=school_id,
+        student_id=student.id,
+        invoice_id=data.invoice_id,
+        adjustment_type=data.adjustment_type,
+        amount=data.amount,
+        reason=data.reason.strip(),
+        created_by_id=current_user.id
+    )
+    db.add(adj)
+
+    # If linked to an invoice, reduce invoice due_amount
+    inv = None
+    if data.invoice_id:
+        inv = db.query(Invoice).filter(Invoice.id == data.invoice_id, Invoice.school_id == school_id).first()
+        if inv:
+            inv.discount_amount += data.amount
+            inv.total_amount = max(0.0, inv.total_amount - data.amount)
+            inv.due_amount = max(0.0, inv.due_amount - data.amount)
+            if inv.due_amount == 0.0 and inv.total_amount > 0:
+                inv.status = "Paid"
+
+    db.commit()
+    db.refresh(adj)
+
+    log_activity(
+        db=db,
+        user=current_user,
+        action="FEE_ADJUSTMENT_RECORDED",
+        entity_type="StudentFeeAdjustment",
+        entity_id=str(adj.id),
+        details={"student_id": student.id, "amount": adj.amount, "type": adj.adjustment_type}
+    )
+
+    return StudentFeeAdjustmentOut(
+        id=adj.id,
+        school_id=adj.school_id,
+        student_id=adj.student_id,
+        invoice_id=adj.invoice_id,
+        adjustment_type=adj.adjustment_type,
+        amount=adj.amount,
+        reason=adj.reason,
+        created_at=adj.created_at,
+        created_by_name=current_user.full_name,
+        student_name=student.full_name,
+        invoice_number=inv.invoice_number if inv else None
+    )
+

@@ -11,11 +11,26 @@ from app.models.academic import Class, Section, StudentEnrollment
 from app.models.teacher import Teacher
 from app.models.student import Student, Guardian, StudentGuardian
 from app.models.admission import AdmissionApplication, AdmissionDocument
-from app.models.subject import Subject, ClassSubject
-from app.models.timetable import TimetablePeriod, TimetableEntry
-from app.models.attendance import StudentAttendance, StaffAttendance
-from app.models.examination import Examination, ExamSubject, Mark, ReportCard
-from app.models.finance import FeeStructure, FeeStructureItem, Invoice, InvoiceItem, Payment, Expense
+from app.models.subject import Subject, ClassSubject, TeacherSubjectAllocation
+from app.models.timetable import TimetablePeriod, TimetableEntry, TimetablePublicationHistory
+from app.models.attendance import StudentAttendance, StaffAttendance, AttendanceCorrectionHistory, AttendanceAlert, AttendanceSetting
+from app.models.finance import (
+    FeeCategory,
+    FeeStructure,
+    FeeStructureItem,
+    StudentFeeAssignment,
+    Invoice,
+    InvoiceItem,
+    Payment,
+    PaymentAllocation,
+    Scholarship,
+    StudentFeeAdjustment,
+    LateFeeAssessment,
+    RefundRequest,
+    PaymentGatewayOrder,
+    PaymentGatewayEvent,
+    Expense
+)
 from app.models.communication import Announcement, Notification, Homework, HomeworkSubmission
 from app.services.grade_service import calculate_cbse_grade, calculate_overall_metrics
 
@@ -74,7 +89,7 @@ PERMISSIONS = [
 ]
 
 def run_schema_migrations():
-    """Safely add Phase 2 columns to existing SQLite tables if not already present."""
+    """Safely add Phase 2 & Phase 3 columns to existing SQLite tables if not already present."""
     with engine.connect() as conn:
         migrations = [
             ("academic_years", [("status", "VARCHAR(50) DEFAULT 'Active'")]),
@@ -102,6 +117,43 @@ def run_schema_migrations():
             ("admission_applications", [
                 ("applicant_middle_name", "VARCHAR(100)"),
                 ("remarks", "TEXT")
+            ]),
+            ("subjects", [
+                ("status", "VARCHAR(20) DEFAULT 'Active'")
+            ]),
+            ("class_subjects", [
+                ("academic_year_id", "INTEGER"),
+                ("status", "VARCHAR(20) DEFAULT 'Active'")
+            ]),
+            ("student_attendance", [
+                ("academic_year_id", "INTEGER"),
+                ("is_finalized", "BOOLEAN DEFAULT 0"),
+                ("finalized_by_id", "INTEGER"),
+                ("finalized_at", "DATETIME")
+            ]),
+            ("timetable_entries", [
+                ("timetable_type", "VARCHAR(50) DEFAULT 'Regular'"),
+                ("is_published", "BOOLEAN DEFAULT 1"),
+                ("status", "VARCHAR(20) DEFAULT 'Published'")
+            ]),
+            ("fee_structures", [
+                ("code", "VARCHAR(50)"),
+                ("description", "TEXT"),
+                ("section_id", "INTEGER")
+            ]),
+            ("fee_structure_items", [
+                ("is_optional", "BOOLEAN DEFAULT 0")
+            ]),
+            ("invoices", [
+                ("scholarship_amount", "FLOAT DEFAULT 0.0"),
+                ("tax_amount", "FLOAT DEFAULT 0.0"),
+                ("cancellation_reason", "TEXT"),
+                ("cancelled_by_id", "INTEGER"),
+                ("cancelled_at", "DATETIME")
+            ]),
+            ("payments", [
+                ("external_transaction_id", "VARCHAR(100)"),
+                ("refunded_amount", "FLOAT DEFAULT 0.0")
             ])
         ]
         for table, col_defs in migrations:
@@ -114,6 +166,32 @@ def run_schema_migrations():
                 conn.commit()
             except Exception:
                 pass
+
+        # Seed initial fee categories if none exist
+        try:
+            cat_count = conn.execute(text("SELECT count(*) FROM fee_categories")).scalar()
+            if cat_count == 0:
+                categories = [
+                    ("Tuition Fee", "TUITION", "Regular curriculum instructional fee"),
+                    ("Admission Fee", "ADMISSION", "One-time admission processing fee"),
+                    ("Registration Fee", "REGISTRATION", "Annual academic registration fee"),
+                    ("Examination Fee", "EXAMINATION", "Term assessments and board evaluation fee"),
+                    ("Laboratory Fee", "LABORATORY", "STEM and science laboratory consumables fee"),
+                    ("Library Fee", "LIBRARY", "Library access and digital subscription fee"),
+                    ("Transport Fee", "TRANSPORT", "School bus and van fleet transit fee"),
+                    ("Hostel Fee", "HOSTEL", "Boarding, lodging, and mess fee"),
+                    ("Sports Fee", "SPORTS", "Sports facilities and athletic training fee"),
+                    ("Miscellaneous Fee", "MISC", "General campus activities and co-curricular charges"),
+                ]
+                now_str = datetime.utcnow().isoformat()
+                for name, code, desc in categories:
+                    conn.execute(text(
+                        "INSERT INTO fee_categories (school_id, name, code, description, status, created_at, updated_at) "
+                        "VALUES (1, :name, :code, :desc, 'Active', :now, :now)"
+                    ), {"name": name, "code": code, "desc": desc, "now": now_str})
+                conn.commit()
+        except Exception:
+            pass
 
 
 def init_db(db: Session):
@@ -708,6 +786,31 @@ def init_db(db: Session):
                     published_at=datetime.utcnow()
                 )
                 db.add(rc)
+
+    # 13b. Seed Fee Categories
+    sample_categories = [
+        ("Tuition Fee", "TUITION", "Regular curriculum instructional fee"),
+        ("Admission Fee", "ADMISSION", "One-time admission processing fee"),
+        ("Registration Fee", "REGISTRATION", "Annual academic registration fee"),
+        ("Examination Fee", "EXAMINATION", "Term assessments and board evaluation fee"),
+        ("Laboratory Fee", "LABORATORY", "STEM and science laboratory consumables fee"),
+        ("Library Fee", "LIBRARY", "Library access and digital subscription fee"),
+        ("Transport Fee", "TRANSPORT", "School bus and van fleet transit fee"),
+        ("Hostel Fee", "HOSTEL", "Boarding, lodging, and mess fee"),
+        ("Sports Fee", "SPORTS", "Sports facilities and athletic training fee"),
+        ("Miscellaneous Fee", "MISC", "General campus activities and co-curricular charges"),
+    ]
+    for cat_name, cat_code, cat_desc in sample_categories:
+        existing_cat = db.query(FeeCategory).filter(FeeCategory.school_id == school.id, FeeCategory.code == cat_code).first()
+        if not existing_cat:
+            db.add(FeeCategory(
+                school_id=school.id,
+                name=cat_name,
+                code=cat_code,
+                description=cat_desc,
+                status="Active"
+            ))
+    db.flush()
 
     # 14. Phase 5: Seed Fee Structures, Student Invoices, Payments, and Expenses
     fs = db.query(FeeStructure).filter(FeeStructure.school_id == school.id, FeeStructure.name == "Senior Secondary Composite Fee 2026-27").first()

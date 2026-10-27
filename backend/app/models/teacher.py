@@ -34,3 +34,12 @@ class Teacher(Base, TimestampMixin):
     @property
     def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}".strip()
+
+    @property
+    def status(self) -> str:
+        return self.employment_status or "Active"
+
+    @property
+    def teacher_id(self) -> str:
+        return self.employee_id
+

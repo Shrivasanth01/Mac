@@ -33,6 +33,9 @@ class TimetableEntry(Base, TimestampMixin):
     subject_id = Column(Integer, ForeignKey("subjects.id", ondelete="CASCADE"), nullable=False)
     teacher_id = Column(Integer, ForeignKey("teachers.id", ondelete="CASCADE"), nullable=False, index=True)
     room_number = Column(String(50), nullable=True)
+    timetable_type = Column(String(50), default="Regular", nullable=False) # Regular, Exam, Practical, Special
+    is_published = Column(Boolean, default=True, nullable=False)
+    status = Column(String(20), default="Published", nullable=False) # Draft, Published
 
     # Relationships
     period = relationship("TimetablePeriod", back_populates="entries")
@@ -47,3 +50,22 @@ class TimetableEntry(Base, TimestampMixin):
         # Prevent Teacher Conflict: A teacher cannot teach in 2 sections at the same period on the same day
         UniqueConstraint("teacher_id", "day_of_week", "period_id", name="uq_teacher_day_period"),
     )
+
+
+class TimetablePublicationHistory(Base, TimestampMixin):
+    __tablename__ = "timetable_publication_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    school_id = Column(Integer, ForeignKey("schools.id", ondelete="CASCADE"), nullable=False, index=True)
+    academic_year_id = Column(Integer, ForeignKey("academic_years.id", ondelete="CASCADE"), nullable=False)
+    class_id = Column(Integer, ForeignKey("classes.id", ondelete="CASCADE"), nullable=False)
+    section_id = Column(Integer, ForeignKey("sections.id", ondelete="CASCADE"), nullable=False)
+    action = Column(String(50), nullable=False) # Published, Unpublished, Draft Saved
+    published_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    notes = Column(String(255), nullable=True)
+
+    # Relationships
+    published_by = relationship("User")
+    class_obj = relationship("Class")
+    section_obj = relationship("Section")
+

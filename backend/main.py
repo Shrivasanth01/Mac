@@ -8,16 +8,23 @@ from app.core.database import SessionLocal
 from app.db.seed import init_db
 from app.api.v1.api import api_router
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Startup: ensure tables and essential seed data exist
+def ensure_db_initialized():
     db = SessionLocal()
     try:
         init_db(db)
+    except Exception as e:
+        print(f"Database initialization error: {e}")
     finally:
         db.close()
+
+# Ensure schema and migrations exist upon import
+ensure_db_initialized()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    ensure_db_initialized()
     yield
-    # Shutdown
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,

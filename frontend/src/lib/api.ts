@@ -666,13 +666,16 @@ export const api = {
     }),
 
   // Phase 3: Subjects & Curriculum
-  getSubjects: (params?: { department?: string; category?: string; search?: string }) => {
+  getSubjects: (params?: { department?: string; category?: string; search?: string; status?: string; subject_type?: string }) => {
     const q = new URLSearchParams();
     if (params?.department) q.append("department", params.department);
     if (params?.category) q.append("category", params.category);
     if (params?.search) q.append("search", params.search);
+    if (params?.status) q.append("status", params.status);
+    if (params?.subject_type) q.append("subject_type", params.subject_type);
     return fetchAPI<SubjectItem[]>(`/subjects?${q.toString()}`);
   },
+  getSubject: (id: number) => fetchAPI<SubjectItem>(`/subjects/${id}`),
   createSubject: (data: {
     name: string;
     code: string;
@@ -681,20 +684,83 @@ export const api = {
     department?: string;
     credit_hours?: number;
     description?: string;
+    status?: string;
   }) =>
     fetchAPI<SubjectItem>("/subjects", {
       method: "POST",
       body: JSON.stringify(data),
     }),
-  getClassSubjectAssignments: (classId?: number) => {
+  updateSubject: (id: number, data: Partial<SubjectItem>) =>
+    fetchAPI<SubjectItem>(`/subjects/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  updateSubjectStatus: (id: number, status: string) =>
+    fetchAPI<SubjectItem>(`/subjects/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  deleteSubject: (id: number) =>
+    fetchAPI<{ message: string; subject_id: number }>(`/subjects/${id}`, {
+      method: "DELETE",
+    }),
+
+  // Phase 3: Subject Allocations (Class & Teacher)
+  getClassSubjectAssignments: (classId?: number, academicYearId?: number) => {
     const q = new URLSearchParams();
     if (classId) q.append("class_id", classId.toString());
+    if (academicYearId) q.append("academic_year_id", academicYearId.toString());
     return fetchAPI<ClassSubjectItem[]>(`/subjects/assignments?${q.toString()}`);
   },
-  assignSubjectToClass: (data: { class_id: number; subject_id: number; teacher_id?: number; is_compulsory?: boolean }) =>
+  assignSubjectToClass: (data: {
+    class_id: number;
+    subject_id: number;
+    academic_year_id?: number;
+    teacher_id?: number;
+    is_compulsory?: boolean;
+    status?: string;
+  }) =>
     fetchAPI<ClassSubjectItem>("/subjects/assign", {
       method: "POST",
       body: JSON.stringify(data),
+    }),
+  getSubjectAllocations: (params?: {
+    academic_year_id?: number;
+    teacher_id?: number;
+    subject_id?: number;
+    class_id?: number;
+    section_id?: number;
+    status?: string;
+  }) => {
+    const q = new URLSearchParams();
+    if (params?.academic_year_id) q.append("academic_year_id", params.academic_year_id.toString());
+    if (params?.teacher_id) q.append("teacher_id", params.teacher_id.toString());
+    if (params?.subject_id) q.append("subject_id", params.subject_id.toString());
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    if (params?.section_id) q.append("section_id", params.section_id.toString());
+    if (params?.status) q.append("status", params.status);
+    return fetchAPI<SubjectAllocationItem[]>(`/subject-allocations?${q.toString()}`);
+  },
+  createSubjectAllocation: (data: {
+    academic_year_id: number;
+    teacher_id: number;
+    subject_id: number;
+    class_id: number;
+    section_id?: number;
+    status?: string;
+  }) =>
+    fetchAPI<SubjectAllocationItem>("/subject-allocations", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateSubjectAllocation: (id: number, data: Partial<SubjectAllocationItem>) =>
+    fetchAPI<SubjectAllocationItem>(`/subject-allocations/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  deleteSubjectAllocation: (id: number) =>
+    fetchAPI<{ message: string }>(`/subject-allocations/${id}`, {
+      method: "DELETE",
     }),
 
   // Phase 3: Timetable Management
@@ -711,10 +777,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
-  getTimetableGrid: (params?: { section_id?: number; teacher_id?: number }) => {
+  getTimetableGrid: (params?: { section_id?: number; teacher_id?: number; class_id?: number }) => {
     const q = new URLSearchParams();
     if (params?.section_id) q.append("section_id", params.section_id.toString());
     if (params?.teacher_id) q.append("teacher_id", params.teacher_id.toString());
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
     return fetchAPI<WeeklyTimetableGridData>(`/timetable/grid?${q.toString()}`);
   },
   createTimetableEntry: (data: {
@@ -726,11 +793,40 @@ export const api = {
     subject_id: number;
     teacher_id: number;
     room_number?: string;
+    timetable_type?: string;
+    is_published?: boolean;
   }) =>
     fetchAPI<TimetableEntryItem>("/timetable/entries", {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  validateTimetableSlot: (data: {
+    academic_year_id: number;
+    class_id: number;
+    section_id: number;
+    day_of_week: string;
+    period_id: number;
+    subject_id: number;
+    teacher_id: number;
+    room_number?: string;
+    entry_id?: number;
+  }) =>
+    fetchAPI<TimetableValidateResult>("/timetable/validate", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  publishTimetable: (data: { academic_year_id: number; class_id: number; section_id: number; notes?: string }) =>
+    fetchAPI<{ is_published: boolean; message: string }>("/timetable/publish", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  unpublishTimetable: (data: { academic_year_id: number; class_id: number; section_id: number; notes?: string }) =>
+    fetchAPI<{ is_published: boolean; message: string }>("/timetable/unpublish", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getTeacherWorkload: (teacherId: number) =>
+    fetchAPI<TeacherWorkloadData>(`/timetable/workload/${teacherId}`),
   deleteTimetableEntry: (entryId: number) =>
     fetchAPI<{ message: string }>(`/timetable/entries/${entryId}`, {
       method: "DELETE",
@@ -742,7 +838,7 @@ export const api = {
     q.append("class_id", classId.toString());
     q.append("section_id", sectionId.toString());
     if (targetDate) q.append("target_date", targetDate);
-    return fetchAPI<StudentAttendanceSheetData>(`/attendance/students?${q.toString()}`);
+    return fetchAPI<StudentAttendanceSheetData>(`/attendance/daily?${q.toString()}`);
   },
   saveBulkStudentAttendance: (data: {
     class_id: number;
@@ -750,7 +846,57 @@ export const api = {
     date: string;
     records: { student_id: number; status: string; remarks?: string }[];
   }) =>
-    fetchAPI<{ message: string; count: number }>("/attendance/students/bulk", {
+    fetchAPI<{ message: string; count: number }>("/attendance/bulk", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getAttendanceDetail: (id: number) =>
+    fetchAPI<StudentAttendanceDetailItem>(`/attendance/${id}`),
+  recordAttendanceCorrection: (id: number, data: { new_status: string; reason: string }) =>
+    fetchAPI<StudentAttendanceDetailItem>(`/attendance/${id}/corrections`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  finalizeAttendance: (data: { class_id: number; section_id: number; date: string; notes?: string }) =>
+    fetchAPI<{ message: string; records_locked: number }>("/attendance/finalize", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  reopenAttendance: (data: { class_id: number; section_id: number; date: string; reason: string }) =>
+    fetchAPI<{ message: string; records_unlocked: number }>("/attendance/reopen", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getStudentAttendanceHistory: (studentId: number) =>
+    fetchAPI<StudentAttendanceHistoryData>(`/attendance/students/${studentId}/history`),
+  getAttendanceAnalytics: (params?: { class_id?: number; section_id?: number; target_date?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    if (params?.section_id) q.append("section_id", params.section_id.toString());
+    if (params?.target_date) q.append("target_date", params.target_date);
+    return fetchAPI<AttendanceAnalyticsData>(`/attendance/analytics?${q.toString()}`);
+  },
+  getAttendanceReports: (params: { start_date: string; end_date: string; class_id?: number; section_id?: number }) => {
+    const q = new URLSearchParams();
+    q.append("start_date", params.start_date);
+    q.append("end_date", params.end_date);
+    if (params.class_id) q.append("class_id", params.class_id.toString());
+    if (params.section_id) q.append("section_id", params.section_id.toString());
+    return fetchAPI<any>(`/attendance/reports?${q.toString()}`);
+  },
+  getAttendanceAlerts: (params?: { status?: string; class_id?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.status) q.append("status", params.status);
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    return fetchAPI<AttendanceAlertRecord[]>(`/attendance-alerts?${q.toString()}`);
+  },
+  acknowledgeAttendanceAlert: (id: number, data?: { notes?: string }) =>
+    fetchAPI<AttendanceAlertRecord>(`/attendance-alerts/${id}/acknowledge`, {
+      method: "POST",
+      body: JSON.stringify(data || {}),
+    }),
+  resolveAttendanceAlert: (id: number, data: { resolution_notes: string }) =>
+    fetchAPI<AttendanceAlertRecord>(`/attendance-alerts/${id}/resolve`, {
       method: "POST",
       body: JSON.stringify(data),
     }),
@@ -822,31 +968,112 @@ export const api = {
   getReportCardDetails: (reportCardId: number) =>
     fetchAPI<ReportCardItem>(`/examinations/report-cards/${reportCardId}`),
 
-  // Phase 5: Fees & Finance
-  getFeeStructures: (classId?: number) => {
+  // Phase 4 & Phase 5: Fees, Finance & Institutional Bursar
+  // Fee Categories
+  getFeeCategories: (params?: { search?: string; active_only?: boolean }) => {
     const q = new URLSearchParams();
-    if (classId) q.append("class_id", classId.toString());
-    return fetchAPI<FeeStructureItemMaster[]>(`/fees/structures?${q.toString()}`);
+    if (params?.search) q.append("search", params.search);
+    if (params?.active_only !== undefined) q.append("active_only", params.active_only.toString());
+    return fetchAPI<FeeCategoryItem[]>(`/fee-categories?${q.toString()}`);
   },
-  createFeeStructure: (data: {
-    academic_year_id: number;
-    class_id?: number;
-    name: string;
-    code: string;
-    frequency: string;
-    items: { name: string; category: string; amount: number; is_optional?: boolean; description?: string }[];
-  }) =>
-    fetchAPI<FeeStructureItemMaster>("/fees/structures", {
+  createFeeCategory: (data: { name: string; code: string; description?: string; is_active?: boolean }) =>
+    fetchAPI<FeeCategoryItem>("/fee-categories", {
       method: "POST",
       body: JSON.stringify(data),
     }),
-  getInvoices: (params?: { student_id?: number; status?: string; class_id?: number }) => {
+  updateFeeCategory: (id: number, data: Partial<{ name: string; code: string; description: string; is_active: boolean }>) =>
+    fetchAPI<FeeCategoryItem>(`/fee-categories/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
+  // Fee Structures
+  getFeeStructures: (params?: { class_id?: number; academic_year_id?: number; is_active?: boolean } | number) => {
+    const q = new URLSearchParams();
+    if (typeof params === "number") {
+      q.append("class_id", params.toString());
+    } else if (params) {
+      if (params.class_id) q.append("class_id", params.class_id.toString());
+      if (params.academic_year_id) q.append("academic_year_id", params.academic_year_id.toString());
+      if (params.is_active !== undefined) q.append("is_active", params.is_active.toString());
+    }
+    return fetchAPI<FeeStructureItemMaster[]>(`/fee-structures?${q.toString()}`);
+  },
+  getFeeStructureById: (id: number) =>
+    fetchAPI<FeeStructureItemMaster>(`/fee-structures/${id}`),
+  createFeeStructure: (data: {
+    academic_year_id: number;
+    class_id?: number;
+    section_id?: number;
+    name: string;
+    code: string;
+    description?: string;
+    frequency: string;
+    items: { name: string; category: string; amount: number; is_optional?: boolean; description?: string }[];
+  }) =>
+    fetchAPI<FeeStructureItemMaster>("/fee-structures", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateFeeStructure: (id: number, data: Partial<{
+    name: string;
+    code: string;
+    description: string;
+    class_id: number;
+    section_id: number;
+    frequency: string;
+    is_active: boolean;
+    items: { name: string; category: string; amount: number; is_optional?: boolean; description?: string }[];
+  }>) =>
+    fetchAPI<FeeStructureItemMaster>(`/fee-structures/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
+  // Student Fee Assignments
+  getFeeAssignments: (params?: { student_id?: number; fee_structure_id?: number; academic_year_id?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.student_id) q.append("student_id", params.student_id.toString());
+    if (params?.fee_structure_id) q.append("fee_structure_id", params.fee_structure_id.toString());
+    if (params?.academic_year_id) q.append("academic_year_id", params.academic_year_id.toString());
+    return fetchAPI<StudentFeeAssignmentItem[]>(`/fee-assignments?${q.toString()}`);
+  },
+  assignStudentFee: (data: {
+    student_id: number;
+    fee_structure_id: number;
+    academic_year_id: number;
+    billing_frequency?: string;
+    is_active?: boolean;
+  }) =>
+    fetchAPI<StudentFeeAssignmentItem>("/fee-assignments", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  bulkAssignStudentFees: (data: {
+    academic_year_id: number;
+    fee_structure_id: number;
+    class_id?: number;
+    section_id?: number;
+    billing_frequency?: string;
+    exclude_withdrawn?: boolean;
+  }) =>
+    fetchAPI<{ message: string; count: number; skipped: number }>("/fee-assignments/bulk", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  // Invoices & Student Billings
+  getInvoices: (params?: { student_id?: number; status?: string; class_id?: number; academic_year_id?: number; search?: string }) => {
     const q = new URLSearchParams();
     if (params?.student_id) q.append("student_id", params.student_id.toString());
     if (params?.status) q.append("status", params.status);
     if (params?.class_id) q.append("class_id", params.class_id.toString());
-    return fetchAPI<InvoiceItemRecord[]>(`/fees/invoices?${q.toString()}`);
+    if (params?.academic_year_id) q.append("academic_year_id", params.academic_year_id.toString());
+    if (params?.search) q.append("search", params.search);
+    return fetchAPI<InvoiceItemRecord[]>(`/invoices?${q.toString()}`);
   },
+  getInvoiceById: (id: number) =>
+    fetchAPI<InvoiceItemRecord>(`/invoices/${id}`),
   createInvoice: (data: {
     student_id: number;
     academic_year_id: number;
@@ -855,28 +1082,196 @@ export const api = {
     fee_structure_id?: number;
     discount_amount?: number;
     late_fee?: number;
+    tax_amount?: number;
     items: { fee_head: string; category: string; amount: number }[];
   }) =>
-    fetchAPI<InvoiceItemRecord>("/fees/invoices", {
+    fetchAPI<InvoiceItemRecord>("/invoices", {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  createBulkInvoices: (data: {
+    academic_year_id: number;
+    class_id?: number;
+    section_id?: number;
+    fee_structure_id?: number;
+    title?: string;
+    due_date: string;
+  }) =>
+    fetchAPI<{ message: string; generated_count: number; skipped_count: number }>("/invoices/bulk", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  issueInvoice: (id: number) =>
+    fetchAPI<InvoiceItemRecord>(`/invoices/${id}/issue`, {
+      method: "POST",
+    }),
+  cancelInvoice: (id: number, reason: string) =>
+    fetchAPI<InvoiceItemRecord>(`/invoices/${id}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  assessLateFee: (invoiceId: number, data: { amount?: number; percentage?: number; reason?: string }) =>
+    fetchAPI<InvoiceItemRecord>(`/invoices/${invoiceId}/assess-late-fee`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  waiveLateFee: (invoiceId: number, reason: string) =>
+    fetchAPI<InvoiceItemRecord>(`/invoices/${invoiceId}/waive-late-fee`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  getStudentFeeStatement: (studentId: number, academicYearId?: number) => {
+    const q = new URLSearchParams();
+    if (academicYearId) q.append("academic_year_id", academicYearId.toString());
+    return fetchAPI<StudentFeeStatementData>(`/students/${studentId}/fee-statement?${q.toString()}`);
+  },
+  createStudentFeeAdjustment: (studentId: number, data: { invoice_id?: number; adjustment_type: string; amount: number; reason: string }) =>
+    fetchAPI<StudentFeeAdjustmentItem>(`/students/${studentId}/fee-adjustments`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  // Payments & Receipts
+  getPayments: (params?: { student_id?: number; invoice_id?: number; status?: string; search?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.student_id) q.append("student_id", params.student_id.toString());
+    if (params?.invoice_id) q.append("invoice_id", params.invoice_id.toString());
+    if (params?.status) q.append("status", params.status);
+    if (params?.search) q.append("search", params.search);
+    return fetchAPI<PaymentItemRecord[]>(`/payments?${q.toString()}`);
+  },
+  getPaymentById: (id: number) =>
+    fetchAPI<PaymentItemRecord>(`/payments/${id}`),
   recordPayment: (data: {
-    invoice_id: number;
+    invoice_id?: number;
+    student_id?: number;
     amount: number;
     payment_method: string;
     transaction_reference?: string;
     notes?: string;
+    allocations?: { invoice_id: number; amount: number }[];
   }) =>
-    fetchAPI<PaymentItemRecord>("/fees/payments", {
+    fetchAPI<PaymentItemRecord>("/payments/manual", {
       method: "POST",
       body: JSON.stringify(data),
+    }),
+  allocatePayment: (paymentId: number, allocations: { invoice_id: number; amount: number }[]) =>
+    fetchAPI<PaymentItemRecord>(`/payments/${paymentId}/allocate`, {
+      method: "POST",
+      body: JSON.stringify({ allocations }),
     }),
   getReceipts: (studentId?: number) => {
     const q = new URLSearchParams();
     if (studentId) q.append("student_id", studentId.toString());
-    return fetchAPI<PaymentItemRecord[]>(`/fees/receipts?${q.toString()}`);
+    return fetchAPI<PaymentItemRecord[]>(`/receipts?${q.toString()}`);
   },
+  getReceiptById: (id: number) =>
+    fetchAPI<ReceiptDetailItem>(`/receipts/${id}`),
+  getReceiptPdfHtml: (id: number) =>
+    fetchAPI<string>(`/receipts/${id}/pdf`),
+
+  // Discounts & Scholarships
+  getScholarships: (params?: { student_id?: number; status?: string; academic_year_id?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.student_id) q.append("student_id", params.student_id.toString());
+    if (params?.status) q.append("status", params.status);
+    if (params?.academic_year_id) q.append("academic_year_id", params.academic_year_id.toString());
+    return fetchAPI<ScholarshipItem[]>(`/scholarships?${q.toString()}`);
+  },
+  createScholarship: (data: {
+    student_id: number;
+    name: string;
+    discount_type: string;
+    discount_value: number;
+    applicable_fee_category?: string;
+    academic_year_id: number;
+    reason?: string;
+  }) =>
+    fetchAPI<ScholarshipItem>("/scholarships", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateScholarship: (id: number, data: Partial<{ name: string; discount_type: string; discount_value: number; reason: string }>) =>
+    fetchAPI<ScholarshipItem>(`/scholarships/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  approveScholarship: (id: number, status: "Approved" | "Rejected") =>
+    fetchAPI<ScholarshipItem>(`/scholarships/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    }),
+
+  // Refunds & Reversals
+  getRefunds: (params?: { payment_id?: number; student_id?: number; status?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.payment_id) q.append("payment_id", params.payment_id.toString());
+    if (params?.student_id) q.append("student_id", params.student_id.toString());
+    if (params?.status) q.append("status", params.status);
+    return fetchAPI<RefundItem[]>(`/refunds?${q.toString()}`);
+  },
+  createRefund: (data: {
+    payment_id: number;
+    invoice_id?: number;
+    student_id: number;
+    amount: number;
+    reason: string;
+  }) =>
+    fetchAPI<RefundItem>("/refunds", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  approveRefund: (id: number, status: "Approved" | "Rejected") =>
+    fetchAPI<RefundItem>(`/refunds/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    }),
+  processRefund: (id: number, refundReference?: string) =>
+    fetchAPI<RefundItem>(`/refunds/${id}/process`, {
+      method: "POST",
+      body: JSON.stringify({ refund_reference: refundReference }),
+    }),
+
+  // Payment Gateway
+  createGatewayOrder: (invoiceId: number, amount?: number) =>
+    fetchAPI<{ order_id: string; amount: number; currency: string; key_id?: string; invoice_number: string; student_name: string }>("/payments/gateway/order", {
+      method: "POST",
+      body: JSON.stringify({ invoice_id: invoiceId, amount }),
+    }),
+  verifyGatewayPayment: (data: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) =>
+    fetchAPI<{ message: string; receipt_number: string; payment_id: number }>("/payments/gateway/verify", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  // Finance Dashboard & Reports
+  getFinanceDashboard: (academicYearId?: number) => {
+    const q = new URLSearchParams();
+    if (academicYearId) q.append("academic_year_id", academicYearId.toString());
+    return fetchAPI<FinanceDashboardData>(`/finance/dashboard?${q.toString()}`);
+  },
+  getCollectionsReport: (params?: { start_date?: string; end_date?: string; class_id?: number; academic_year_id?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.start_date) q.append("start_date", params.start_date);
+    if (params?.end_date) q.append("end_date", params.end_date);
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    if (params?.academic_year_id) q.append("academic_year_id", params.academic_year_id.toString());
+    return fetchAPI<CollectionsReportData>(`/finance/reports/collections?${q.toString()}`);
+  },
+  getOutstandingReport: (params?: { class_id?: number; academic_year_id?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    if (params?.academic_year_id) q.append("academic_year_id", params.academic_year_id.toString());
+    return fetchAPI<OutstandingReportData>(`/finance/reports/outstanding?${q.toString()}`);
+  },
+  getReconciliationReport: (params?: { start_date?: string; end_date?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.start_date) q.append("start_date", params.start_date);
+    if (params?.end_date) q.append("end_date", params.end_date);
+    return fetchAPI<ReconciliationReportData>(`/finance/reports/reconciliation?${q.toString()}`);
+  },
+
+  // Operational Expenses & Financial Summary (Legacy/Phase 5 compatibility)
   getExpenses: (category?: string) => {
     const q = new URLSearchParams();
     if (category) q.append("category", category);
@@ -1003,6 +1398,12 @@ export interface SubjectItem {
   department: string;
   credit_hours: number;
   description?: string;
+  status: string; // Active, Inactive
+  subject_name?: string;
+  subject_code?: string;
+  subject_type?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface ClassSubjectItem {
@@ -1012,9 +1413,30 @@ export interface ClassSubjectItem {
   subject_id: number;
   subject_name: string;
   subject_code: string;
+  academic_year_id?: number;
   teacher_id?: number;
   teacher_name?: string;
   is_compulsory: boolean;
+  status?: string;
+}
+
+export interface SubjectAllocationItem {
+  id: number;
+  school_id: number;
+  academic_year_id: number;
+  academic_year_name?: string;
+  teacher_id: number;
+  teacher_name: string;
+  teacher_code?: string;
+  subject_id: number;
+  subject_name: string;
+  subject_code: string;
+  class_id: number;
+  class_name: string;
+  section_id?: number;
+  section_name?: string;
+  status: string;
+  created_at?: string;
 }
 
 export interface TimetablePeriodItem {
@@ -1039,6 +1461,9 @@ export interface TimetableEntryItem {
   subject_id: number;
   teacher_id: number;
   room_number?: string;
+  timetable_type?: string;
+  is_published?: boolean;
+  status?: string;
   subject_name?: string;
   subject_code?: string;
   teacher_name?: string;
@@ -1053,15 +1478,48 @@ export interface WeeklyTimetableGridData {
   periods: TimetablePeriodItem[];
   days: string[];
   schedule: Record<string, Record<string | number, TimetableEntryItem | null>>;
+  is_published?: boolean;
+}
+
+export interface TimetableValidateResult {
+  is_valid: boolean;
+  conflicts: {
+    conflict_type: string;
+    message: string;
+    severity: string;
+  }[];
+}
+
+export interface TeacherWorkloadData {
+  teacher_id: number;
+  teacher_name: string;
+  teacher_code?: string;
+  assigned_subjects: string[];
+  assigned_sections: string[];
+  total_periods_per_week: number;
+  max_weekly_load: number;
+  is_overloaded: boolean;
+  daily_distribution: Record<string, number>;
+  daily_schedule: Record<string, {
+    period_id: number;
+    period_name: string;
+    time: string;
+    subject: string;
+    class_section: string;
+    room: string;
+  }[]>;
+  conflicts: string[];
 }
 
 export interface StudentAttendanceSheetItem {
+  attendance_id?: number;
   student_id: number;
   student_code: string;
   full_name: string;
   roll_number?: number;
   status: string;
   remarks?: string;
+  is_finalized?: boolean;
 }
 
 export interface StudentAttendanceSheetData {
@@ -1070,13 +1528,118 @@ export interface StudentAttendanceSheetData {
   class_name: string;
   section_id: number;
   section_name: string;
+  academic_year_id?: number;
   total_students: number;
   present_count: number;
   absent_count: number;
   late_count: number;
+  excused_count?: number;
+  half_day_count?: number;
   leave_count: number;
   attendance_percentage: number;
+  is_finalized?: boolean;
   records: StudentAttendanceSheetItem[];
+}
+
+export interface AttendanceCorrectionHistoryItem {
+  id: number;
+  attendance_id: number;
+  previous_status: string;
+  new_status: string;
+  reason: string;
+  updated_by_id?: number;
+  updated_by_name?: string;
+  created_at: string;
+}
+
+export interface StudentAttendanceDetailItem {
+  id: number;
+  school_id: number;
+  student_id: number;
+  student_name?: string;
+  student_code?: string;
+  roll_number?: number;
+  class_id: number;
+  class_name?: string;
+  section_id: number;
+  section_name?: string;
+  date: string;
+  status: string;
+  remarks?: string;
+  marked_by_id?: number;
+  is_finalized: boolean;
+  finalized_at?: string;
+  corrections: AttendanceCorrectionHistoryItem[];
+}
+
+export interface StudentAttendanceHistoryData {
+  student_id: number;
+  student_code: string;
+  student_name: string;
+  class_name: string;
+  section_name?: string;
+  total_days: number;
+  present_count: number;
+  absent_count: number;
+  late_count: number;
+  excused_count: number;
+  half_day_count: number;
+  attendance_percentage: number;
+  history: {
+    id: number;
+    date: string;
+    status: string;
+    remarks?: string;
+    is_finalized: boolean;
+  }[];
+}
+
+export interface AttendanceAnalyticsData {
+  total_enrolled: number;
+  present_today: number;
+  absent_today: number;
+  late_today: number;
+  excused_today: number;
+  half_day_today: number;
+  overall_percentage: number;
+  repeated_absences_count: number;
+  class_breakdown: {
+    class_id: number;
+    class_name: string;
+    total_students: number;
+    present_count: number;
+    absent_count: number;
+    late_count: number;
+    attendance_percentage: number;
+  }[];
+  section_breakdown: {
+    section_id: number;
+    section_name: string;
+    class_name: string;
+    total_students: number;
+    present_count: number;
+    absent_count: number;
+    attendance_percentage: number;
+  }[];
+}
+
+export interface AttendanceAlertRecord {
+  id: number;
+  school_id: number;
+  student_id: number;
+  student_code: string;
+  student_name: string;
+  class_name: string;
+  section_name?: string;
+  consecutive_absences: number;
+  last_attendance_date: string;
+  status: "Pending" | "Acknowledged" | "Resolved";
+  notes?: string;
+  acknowledged_by_name?: string;
+  acknowledged_at?: string;
+  resolved_by_name?: string;
+  resolved_at?: string;
+  created_at?: string;
 }
 
 export interface LowAttendanceAlertItem {
@@ -1192,7 +1755,17 @@ export interface ReportCardItem {
   subjects: ReportCardSubjectItem[];
 }
 
-// Phase 5 Types: Fees, Invoicing & Financial Accounting
+// Phase 4 & Phase 5 Types: Fees, Invoicing & Financial Accounting
+export interface FeeCategoryItem {
+  id: number;
+  school_id: number;
+  name: string;
+  code: string;
+  description?: string;
+  is_active: boolean;
+  created_at?: string;
+}
+
 export interface FeeStructureSubItem {
   id?: number;
   fee_structure_id?: number;
@@ -1208,13 +1781,32 @@ export interface FeeStructureItemMaster {
   school_id: number;
   academic_year_id: number;
   class_id?: number;
+  section_id?: number;
   class_name?: string;
+  section_name?: string;
   name: string;
   code: string;
+  description?: string;
   frequency: string;
   total_amount: number;
   is_active: boolean;
   items: FeeStructureSubItem[];
+  created_at: string;
+}
+
+export interface StudentFeeAssignmentItem {
+  id: number;
+  school_id: number;
+  student_id: number;
+  fee_structure_id: number;
+  academic_year_id: number;
+  billing_frequency: string;
+  is_active: boolean;
+  student_name?: string;
+  student_code?: string;
+  admission_number?: string;
+  class_name?: string;
+  section_name?: string;
   created_at: string;
 }
 
@@ -1243,36 +1835,224 @@ export interface InvoiceItemRecord {
   due_date: string;
   subtotal: number;
   discount_amount: number;
+  scholarship_amount?: number;
   late_fee: number;
+  tax_amount?: number;
   total_amount: number;
   paid_amount: number;
+  refunded_amount?: number;
   due_amount: number;
-  status: "Unpaid" | "Partially Paid" | "Paid" | "Overdue" | "Cancelled";
+  status: "Draft" | "Issued" | "Unpaid" | "Partially Paid" | "Paid" | "Overdue" | "Cancelled";
+  cancellation_reason?: string;
+  cancelled_at?: string;
   items: InvoiceSubItem[];
+  payments?: PaymentItemRecord[];
   created_at: string;
+}
+
+export interface PaymentAllocationItem {
+  id: number;
+  payment_id: number;
+  invoice_id: number;
+  invoice_number?: string;
+  amount: number;
+  created_at?: string;
 }
 
 export interface PaymentItemRecord {
   id: number;
   school_id: number;
   receipt_number: string;
-  invoice_id: number;
+  invoice_id?: number;
   invoice_number?: string;
   student_id: number;
   student_name?: string;
   student_code?: string;
+  admission_number?: string;
+  class_name?: string;
   amount: number;
   amount_paid?: number;
+  refunded_amount?: number;
   payment_date: string;
   payment_method: string;
   payment_mode?: string;
   transaction_reference?: string;
+  external_transaction_id?: string;
   status?: string;
   collected_by_name?: string;
   cashier_name?: string;
   notes?: string;
   remarks?: string;
+  allocations?: PaymentAllocationItem[];
   created_at: string;
+}
+
+export interface ReceiptDetailItem {
+  id: number;
+  receipt_number: string;
+  payment_id: number;
+  receipt_date: string;
+  total_amount: number;
+  payment_method: string;
+  transaction_reference?: string;
+  student_name: string;
+  student_code: string;
+  admission_number?: string;
+  class_name?: string;
+  section_name?: string;
+  school_name: string;
+  school_address?: string;
+  school_phone?: string;
+  school_email?: string;
+  cashier_name?: string;
+  remaining_balance: number;
+  allocations: {
+    invoice_id: number;
+    invoice_number: string;
+    allocated_amount: number;
+  }[];
+}
+
+export interface ScholarshipItem {
+  id: number;
+  school_id: number;
+  student_id: number;
+  student_name?: string;
+  student_code?: string;
+  admission_number?: string;
+  class_name?: string;
+  name: string;
+  discount_type: string;
+  discount_value: number;
+  applicable_fee_category?: string;
+  academic_year_id: number;
+  reason?: string;
+  status: "Pending" | "Approved" | "Rejected";
+  approved_by_id?: number;
+  approved_at?: string;
+  created_at: string;
+}
+
+export interface StudentFeeAdjustmentItem {
+  id: number;
+  student_id: number;
+  invoice_id?: number;
+  adjustment_type: string;
+  amount: number;
+  reason: string;
+  created_at: string;
+}
+
+export interface RefundItem {
+  id: number;
+  school_id: number;
+  payment_id: number;
+  invoice_id?: number;
+  student_id: number;
+  student_name?: string;
+  student_code?: string;
+  admission_number?: string;
+  amount: number;
+  reason: string;
+  status: "Pending" | "Approved" | "Processed" | "Rejected" | "Failed";
+  approved_by_id?: number;
+  approved_at?: string;
+  processed_at?: string;
+  refund_reference?: string;
+  created_at: string;
+}
+
+export interface FinanceDashboardData {
+  assessed_fees: number;
+  collected_amount: number;
+  outstanding_balance: number;
+  overdue_balance: number;
+  collections_today: number;
+  collections_this_month: number;
+  fully_paid_students_count: number;
+  outstanding_students_count: number;
+  overdue_invoices_count: number;
+  recent_payments: PaymentItemRecord[];
+  upcoming_due_dates: {
+    invoice_id: number;
+    invoice_number: string;
+    student_name: string;
+    due_date: string;
+    due_amount: number;
+  }[];
+  collection_trends: {
+    month: string;
+    amount: number;
+  }[];
+  class_wise_collection: {
+    class_name: string;
+    collected: number;
+    assessed: number;
+  }[];
+  outstanding_by_class: {
+    class_name: string;
+    outstanding: number;
+  }[];
+}
+
+export interface StudentFeeStatementData {
+  student: {
+    id: number;
+    name: string;
+    admission_number?: string;
+    class_name?: string;
+    section_name?: string;
+  };
+  summary: {
+    total_billed: number;
+    total_paid: number;
+    total_discount: number;
+    total_late_fee: number;
+    total_refunded: number;
+    total_outstanding: number;
+    overdue_amount: number;
+    invoice_count: number;
+    payment_count: number;
+  };
+  invoices: InvoiceItemRecord[];
+  payments: PaymentItemRecord[];
+  adjustments: StudentFeeAdjustmentItem[];
+}
+
+export interface CollectionsReportData {
+  total_collections: number;
+  payment_method_breakdown: Record<string, number>;
+  daily_collections: { date: string; amount: number }[];
+  class_collections: { class_name: string; amount: number }[];
+  payments: PaymentItemRecord[];
+}
+
+export interface OutstandingReportData {
+  total_outstanding: number;
+  total_overdue: number;
+  invoices_count: number;
+  aging: {
+    "0-30": number;
+    "31-60": number;
+    "61-90": number;
+    "90+": number;
+  };
+  by_class: {
+    class_name: string;
+    outstanding: number;
+    overdue: number;
+  }[];
+  invoices: InvoiceItemRecord[];
+}
+
+export interface ReconciliationReportData {
+  total_recorded_payments: number;
+  total_allocated_to_invoices: number;
+  total_unallocated_payments: number;
+  total_refunded_payments: number;
+  net_collected_realized: number;
+  payments_count: number;
+  reconciliation_status: string;
 }
 
 export interface ExpenseItemRecord {
