@@ -3,6 +3,9 @@ from typing import List, Union
 from pydantic import AnyHttpUrl, field_validator
 import os
 
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+DEFAULT_DB_PATH = os.path.join(BASE_DIR, "school_erp.db").replace("\\", "/")
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "School Management System — Premium School ERP"
     VERSION: str = "1.0.0"
@@ -13,7 +16,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
     
     # Database: defaults to SQLite for immediate local zero-dependency run, seamless with PostgreSQL in prod
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./school_erp.db")
+    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{DEFAULT_DB_PATH}")
     
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = [

@@ -11,7 +11,17 @@ from app.models.admission import AdmissionApplication, AdmissionDocument
 from app.models.subject import Subject, ClassSubject
 from app.models.timetable import TimetablePeriod, TimetableEntry
 from app.models.attendance import StudentAttendance, StaffAttendance
-from app.models.examination import Examination, ExamSubject, Mark, ReportCard
+from app.models.examination import (
+    Examination,
+    ExamSubject,
+    Mark,
+    ReportCard,
+    GradingScale,
+    GradingScaleRule,
+    ExaminationRegistration,
+    ResultCorrectionRequest,
+    ExaminationAuditLog
+)
 from app.models.finance import (
     FeeCategory,
     FeeStructure,
@@ -62,6 +72,11 @@ __all__ = [
     "ExamSubject",
     "Mark",
     "ReportCard",
+    "GradingScale",
+    "GradingScaleRule",
+    "ExaminationRegistration",
+    "ResultCorrectionRequest",
+    "ExaminationAuditLog",
     "FeeCategory",
     "FeeStructure",
     "FeeStructureItem",

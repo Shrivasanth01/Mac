@@ -32,6 +32,7 @@ from app.models.finance import (
     Expense
 )
 from app.models.communication import Announcement, Notification, Homework, HomeworkSubmission
+from app.models.examination import Examination, ExamSubject, Mark, ReportCard
 from app.services.grade_service import calculate_cbse_grade, calculate_overall_metrics
 
 # 17 Official User Roles
@@ -154,6 +155,37 @@ def run_schema_migrations():
             ("payments", [
                 ("external_transaction_id", "VARCHAR(100)"),
                 ("refunded_amount", "FLOAT DEFAULT 0.0")
+            ]),
+            ("examinations", [
+                ("exam_code", "VARCHAR(50)"),
+                ("status", "VARCHAR(50) DEFAULT 'Draft'"),
+                ("marks_submission_deadline", "DATE"),
+                ("marks_published_date", "DATE"),
+                ("cancellation_reason", "TEXT"),
+                ("applicable_class_ids", "JSON"),
+                ("created_by_id", "INTEGER")
+            ]),
+            ("exam_subjects", [
+                ("section_id", "INTEGER"),
+                ("max_theory_marks", "FLOAT DEFAULT 80.0"),
+                ("max_practical_marks", "FLOAT DEFAULT 0.0"),
+                ("max_internal_marks", "FLOAT DEFAULT 20.0"),
+                ("is_compulsory", "BOOLEAN DEFAULT 1"),
+                ("is_graded_only", "BOOLEAN DEFAULT 0"),
+                ("contributes_to_total", "BOOLEAN DEFAULT 1"),
+                ("instructions", "TEXT")
+            ]),
+            ("marks", [
+                ("theory_marks", "FLOAT"),
+                ("practical_marks", "FLOAT"),
+                ("internal_marks", "FLOAT"),
+                ("is_exempt", "BOOLEAN DEFAULT 0"),
+                ("status", "VARCHAR(30) DEFAULT 'Draft'"),
+                ("submitted_at", "DATETIME"),
+                ("submitted_by_id", "INTEGER"),
+                ("approved_at", "DATETIME"),
+                ("approved_by_id", "INTEGER"),
+                ("return_reason", "TEXT")
             ])
         ]
         for table, col_defs in migrations:
@@ -190,6 +222,58 @@ def run_schema_migrations():
                         "VALUES (1, :name, :code, :desc, 'Active', :now, :now)"
                     ), {"name": name, "code": code, "desc": desc, "now": now_str})
                 conn.commit()
+        except Exception:
+            pass
+
+        # Create any newly registered tables (grading_scales, examination_registrations, etc.)
+        try:
+            Base.metadata.create_all(bind=engine)
+        except Exception:
+            pass
+
+        # Seed default Grading Scale if none exist
+        try:
+            scale_count = conn.execute(text("SELECT count(*) FROM grading_scales")).scalar()
+            if scale_count == 0:
+                now_str = datetime.utcnow().isoformat()
+                conn.execute(text(
+                    "INSERT INTO grading_scales (school_id, name, code, scale_type, description, is_default, created_at) "
+                    "VALUES (1, 'CBSE Standard 9-Point Scale', 'CBSE_9_POINT', 'Percentage', 'Standard CBSE Secondary and Senior Secondary evaluation matrix', 1, :now)"
+                ), {"now": now_str})
+                scale_id = conn.execute(text("SELECT id FROM grading_scales WHERE code = 'CBSE_9_POINT'")).scalar()
+                
+                rules = [
+                    ("A1", 91.0, 100.0, 10.0, "Outstanding / Top 1/8th", 1, 1),
+                    ("A2", 81.0, 90.99, 9.0, "Excellent / Next 1/8th", 1, 1),
+                    ("B1", 71.0, 80.99, 8.0, "Very Good / Next 1/8th", 1, 0),
+                    ("B2", 61.0, 70.99, 7.0, "Good / Next 1/8th", 1, 0),
+                    ("C1", 51.0, 60.99, 6.0, "Fair / Next 1/8th", 1, 0),
+                    ("C2", 41.0, 50.99, 5.0, "Average / Next 1/8th", 1, 0),
+                    ("D", 33.0, 40.99, 4.0, "Pass / Next 1/8th", 1, 0),
+                    ("E1", 21.0, 32.99, 0.0, "Needs Improvement / Compartment", 0, 0),
+                    ("E2", 0.0, 20.99, 0.0, "Needs Improvement / Repeat", 0, 0),
+                ]
+                for gr, min_p, max_p, gp, desc, is_p, is_d in rules:
+                    conn.execute(text(
+                        "INSERT INTO grading_scale_rules (grading_scale_id, grade, min_percentage, max_percentage, grade_point, description, is_passing, is_distinction) "
+                        "VALUES (:sid, :gr, :min_p, :max_p, :gp, :desc, :is_p, :is_d)"
+                    ), {"sid": scale_id, "gr": gr, "min_p": min_p, "max_p": max_p, "gp": gp, "desc": desc, "is_p": is_p, "is_d": is_d})
+                conn.commit()
+        except Exception:
+            pass
+
+        # Ensure existing examinations have valid status and code
+        try:
+            conn.execute(text(
+                "UPDATE examinations SET exam_code = 'EXAM-2026-HY' WHERE name LIKE '%Half-Yearly%' AND (exam_code IS NULL OR exam_code = '')"
+            ))
+            conn.execute(text(
+                "UPDATE examinations SET status = 'Published' WHERE is_published = 1 AND (status IS NULL OR status = 'Draft')"
+            ))
+            conn.execute(text(
+                "UPDATE examinations SET status = 'Scheduled' WHERE is_published = 0 AND (status IS NULL OR status = 'Draft')"
+            ))
+            conn.commit()
         except Exception:
             pass
 

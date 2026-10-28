@@ -4,7 +4,7 @@ from typing import List, Optional
 from datetime import datetime, date
 import random
 from app.core.database import get_db
-from app.core.permissions import get_current_active_user, RequireRole
+from app.core.permissions import get_current_active_user, RequireRole, get_user_role_slugs
 from app.models.user import User
 from app.models.student import Student, Guardian, StudentGuardian
 from app.models.academic import Class, Section, StudentEnrollment
@@ -657,4 +657,33 @@ def create_student_fee_adjustment(
         student_name=student.full_name,
         invoice_number=inv.invoice_number if inv else None
     )
+
+
+@router.get("/{student_id}/results")
+def get_student_examination_results(
+    student_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    school_id = current_user.school_id or 1
+    role_slugs = get_user_role_slugs(current_user)
+    if "student" in role_slugs:
+        st = db.query(Student).filter(Student.user_id == current_user.id).first()
+        if not st or st.id != student_id:
+            raise HTTPException(status_code=403, detail="Access denied. You can only view your own results.")
+    elif "parent" in role_slugs:
+        guardian = db.query(Guardian).filter(Guardian.user_id == current_user.id).first()
+        child_ids = [sg.student_id for sg in guardian.student_links] if guardian else []
+        if student_id not in child_ids:
+            raise HTTPException(status_code=403, detail="Access denied. You can only view results of your linked children.")
+
+    from app.api.v1.endpoints.examinations import _build_report_card_out
+    from app.models.examination import ReportCard
+    cards = db.query(ReportCard).filter(
+        ReportCard.school_id == school_id,
+        ReportCard.student_id == student_id,
+        ReportCard.is_published == True
+    ).all()
+    return [_build_report_card_out(rc, db) for rc in cards]
+
 

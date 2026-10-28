@@ -55,8 +55,14 @@ api_router.include_router(timetable.router, prefix="/timetables", tags=["Timetab
 api_router.include_router(attendance.router, prefix="/attendance", tags=["Attendance Management"])
 api_router.include_router(attendance_alerts.router, prefix="/attendance-alerts", tags=["Attendance Alerts"])
 
-# Phase 4 Endpoints
-api_router.include_router(examinations.router, prefix="/examinations", tags=["Examinations & Report Cards"])
+# Phase 4 & Phase 5: Complete Examination & Academic Performance Management System
+api_router.include_router(examinations.router, prefix="/examinations", tags=["Examinations"])
+api_router.include_router(examinations.schedules_router, prefix="/examination-schedules", tags=["Examination Schedules"])
+api_router.include_router(examinations.marks_router, prefix="/marks", tags=["Marks Management"])
+api_router.include_router(examinations.results_router, prefix="/results", tags=["Examination Results"])
+api_router.include_router(examinations.report_cards_router, prefix="/report-cards", tags=["Report Cards"])
+api_router.include_router(examinations.grading_scales_router, prefix="/grading-scales", tags=["Grading Scales"])
+api_router.include_router(examinations.analytics_router, prefix="/academic-performance", tags=["Academic Performance Analytics"])
 
 # Phase 4 / Phase 5: School Fees & Finance Management System
 api_router.include_router(finance.fee_categories_router, prefix="/fee-categories", tags=["Fee Categories"])

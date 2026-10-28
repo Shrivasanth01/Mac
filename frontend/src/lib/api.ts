@@ -968,6 +968,196 @@ export const api = {
   getReportCardDetails: (reportCardId: number) =>
     fetchAPI<ReportCardItem>(`/examinations/report-cards/${reportCardId}`),
 
+  // Phase 5: Complete Examination & Performance Management System
+  updateExamination: (examId: number, data: Partial<{
+    name: string;
+    exam_type: string;
+    start_date: string;
+    end_date: string;
+    marks_submission_deadline?: string;
+    marks_published_date?: string;
+    description?: string;
+    applicable_class_ids?: number[];
+  }>) =>
+    fetchAPI<ExaminationItem>(`/examinations/${examId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
+  updateExaminationStatus: (examId: number, status: string, cancellation_reason?: string) =>
+    fetchAPI<{ message: string; status: string }>(`/examinations/${examId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status, cancellation_reason }),
+    }),
+
+  validateScheduleConflict: (data: {
+    examination_id: number;
+    exam_date: string;
+    start_time: string;
+    end_time: string;
+    room_number?: string;
+    invigilator_id?: number;
+    class_id: number;
+    section_id?: number;
+    subject_id?: number;
+    exclude_schedule_id?: number;
+  }) =>
+    fetchAPI<ScheduleConflictCheckResult>("/examination-schedules/validate", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  getExamSchedules: (params?: { examination_id?: number; class_id?: number; section_id?: number; exam_date?: string; room_number?: string; invigilator_id?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.examination_id) q.append("examination_id", params.examination_id.toString());
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    if (params?.section_id) q.append("section_id", params.section_id.toString());
+    if (params?.exam_date) q.append("exam_date", params.exam_date);
+    if (params?.room_number) q.append("room_number", params.room_number);
+    if (params?.invigilator_id) q.append("invigilator_id", params.invigilator_id.toString());
+    return fetchAPI<ExamSubjectItem[]>(`/examination-schedules?${q.toString()}`);
+  },
+
+  deleteExamSchedule: (scheduleId: number) =>
+    fetchAPI<{ message: string }>(`/examination-schedules/${scheduleId}`, {
+      method: "DELETE",
+    }),
+
+  getExamEligibleStudents: (examId: number, params?: { class_id?: number; section_id?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    if (params?.section_id) q.append("section_id", params.section_id.toString());
+    return fetchAPI<StudentEligibilityItem[]>(`/examinations/${examId}/eligible-students?${q.toString()}`);
+  },
+
+  updateExamEligibleStudents: (examId: number, registrations: {
+    student_id: number;
+    is_eligible?: boolean;
+    ineligibility_reason?: string;
+    is_exempt?: boolean;
+  }[]) =>
+    fetchAPI<{ message: string; count: number }>(`/examinations/${examId}/register-students`, {
+      method: "POST",
+      body: JSON.stringify({ registrations }),
+    }),
+
+  saveBulkMarks: (examSubjectId: number, records: {
+    student_id: number;
+    marks_obtained?: number;
+    theory_marks?: number;
+    practical_marks?: number;
+    internal_marks?: number;
+    is_absent?: boolean;
+    is_exempt?: boolean;
+    remarks?: string;
+  }[], submitForReview: boolean = false) =>
+    fetchAPI<{ message: string; count: number }>(`/examinations/subjects/${examSubjectId}/marks`, {
+      method: "POST",
+      body: JSON.stringify({ records, submit_for_review: submitForReview }),
+    }),
+
+  submitExamMarksForReview: (examSubjectId: number, comments?: string) =>
+    fetchAPI<{ message: string; count: number }>("/marks/submit", {
+      method: "POST",
+      body: JSON.stringify({ exam_subject_id: examSubjectId, comments }),
+    }),
+
+  returnExamMarks: (examSubjectId: number, reason: string) =>
+    fetchAPI<{ message: string }>(`/marks/${examSubjectId}/return`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+
+  approveExamMarks: (examSubjectId: number, comments?: string) =>
+    fetchAPI<{ message: string; count: number }>(`/marks/${examSubjectId}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ comments }),
+    }),
+
+  calculateExaminationResults: (examId: number, data: {
+    class_id: number;
+    section_id?: number;
+    grading_scale_id?: number;
+    teacher_remarks?: string;
+    principal_remarks?: string;
+  }) =>
+    fetchAPI<{ message: string; count: number; report_cards: ReportCardItem[] }>(`/examinations/${examId}/calculate-results`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  publishExaminationResults: (examId: number, classId?: number) =>
+    fetchAPI<{ message: string; examination_id: number; published_at: string; published_report_cards_count: number }>(`/results/${examId}/publish`, {
+      method: "POST",
+      body: JSON.stringify({ class_id: classId }),
+    }),
+
+  getGradingScales: () =>
+    fetchAPI<GradingScaleItem[]>("/grading-scales"),
+
+  createGradingScale: (data: {
+    name: string;
+    code: string;
+    scale_type?: string;
+    description?: string;
+    is_default?: boolean;
+    rules: {
+      grade: string;
+      min_percentage: number;
+      max_percentage: number;
+      grade_point: number;
+      description?: string;
+      is_passing?: boolean;
+      is_distinction?: boolean;
+    }[];
+  }) =>
+    fetchAPI<GradingScaleItem>("/grading-scales", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  getExaminationAnalytics: (examId: number, params?: { class_id?: number; section_id?: number; subject_id?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    if (params?.section_id) q.append("section_id", params.section_id.toString());
+    if (params?.subject_id) q.append("subject_id", params.subject_id.toString());
+    return fetchAPI<ExaminationAnalyticsData>(`/academic-performance/examinations/${examId}/analytics?${q.toString()}`);
+  },
+
+  requestResultCorrection: (data: {
+    examination_id: number;
+    student_id: number;
+    exam_subject_id: number;
+    new_marks_obtained: number;
+    reason: string;
+  }) =>
+    fetchAPI<ResultCorrectionItem>("/results/request-correction", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  reviewResultCorrection: (correctionId: number, data: { action: "Approve" | "Reject"; review_comments?: string }) =>
+    fetchAPI<ResultCorrectionItem>(`/results/${correctionId}/approve-correction`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  getResultCorrections: (params?: { examination_id?: number; student_id?: number; status?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.examination_id) q.append("examination_id", params.examination_id.toString());
+    if (params?.student_id) q.append("student_id", params.student_id.toString());
+    if (params?.status) q.append("status", params.status);
+    return fetchAPI<ResultCorrectionItem[]>(`/results/corrections?${q.toString()}`);
+  },
+
+  getReportCardPdfUrl: (reportCardId: number) => {
+    return `${API_BASE_URL}/report-cards/${reportCardId}/pdf`;
+  },
+
+  getReportCardHtmlUrl: (reportCardId: number) => {
+    return `${API_BASE_URL}/report-cards/${reportCardId}/html`;
+  },
+
   // Phase 4 & Phase 5: Fees, Finance & Institutional Bursar
   // Fee Categories
   getFeeCategories: (params?: { search?: string; active_only?: boolean }) => {
@@ -1654,16 +1844,22 @@ export interface LowAttendanceAlertItem {
   parent_phone?: string;
 }
 
-// Phase 4 Types: Examinations & Report Cards
+// Phase 4 & Phase 5 Types: Examinations, Marks, Grading & Report Cards
 export interface ExaminationItem {
   id: number;
   school_id: number;
   academic_year_id: number;
   name: string;
+  exam_code?: string;
   exam_type: string;
+  status: "Draft" | "Scheduled" | "In Progress" | "Completed" | "Results Processing" | "Published" | "Archived" | "Cancelled";
   start_date: string;
   end_date: string;
+  marks_submission_deadline?: string;
+  marks_published_date?: string;
   description?: string;
+  cancellation_reason?: string;
+  applicable_class_ids?: number[];
   is_published: boolean;
   published_at?: string;
   created_at: string;
@@ -1674,29 +1870,45 @@ export interface ExamSubjectItem {
   id: number;
   examination_id: number;
   class_id: number;
+  section_id?: number;
   subject_id: number;
   exam_date: string;
   start_time: string;
   end_time: string;
   max_marks: number;
   pass_marks: number;
+  max_theory_marks?: number;
+  max_practical_marks?: number;
+  max_internal_marks?: number;
+  is_compulsory?: boolean;
+  is_graded_only?: boolean;
+  contributes_to_total?: boolean;
+  instructions?: string;
   room_number?: string;
   invigilator_id?: number;
   class_name?: string;
+  section_name?: string;
   subject_name?: string;
   subject_code?: string;
   invigilator_name?: string;
 }
 
 export interface StudentMarkItem {
+  id?: number;
   student_id: number;
   student_code: string;
   full_name: string;
   roll_number?: number;
+  theory_marks?: number;
+  practical_marks?: number;
+  internal_marks?: number;
   marks_obtained?: number;
   is_absent: boolean;
+  is_exempt?: boolean;
+  status?: string;
   grade?: string;
   grade_point?: number;
+  return_reason?: string;
   remarks?: string;
 }
 
@@ -1706,23 +1918,143 @@ export interface ExamSubjectMarksSheetData {
   exam_name: string;
   class_id: number;
   class_name: string;
+  section_id?: number;
+  section_name?: string;
   subject_id: number;
   subject_name: string;
   subject_code: string;
+  max_theory_marks?: number;
+  max_practical_marks?: number;
+  max_internal_marks?: number;
   max_marks: number;
   pass_marks: number;
+  submission_status: string;
   records: StudentMarkItem[];
+}
+
+export interface StudentEligibilityItem {
+  registration_id?: number;
+  student_id: number;
+  student_code: string;
+  full_name: string;
+  admission_number: string;
+  class_id: number;
+  class_name: string;
+  section_id?: number;
+  section_name?: string;
+  roll_number?: number;
+  attendance_percentage: number;
+  is_eligible: boolean;
+  ineligibility_reason?: string;
+  is_exempt: boolean;
+}
+
+export interface ScheduleConflictCheckResult {
+  has_conflict: boolean;
+  conflicts: {
+    conflict_type: string;
+    message: string;
+    details?: any;
+  }[];
+}
+
+export interface GradingScaleRuleItem {
+  id?: number;
+  grade: string;
+  min_percentage: number;
+  max_percentage: number;
+  grade_point: number;
+  description?: string;
+  is_passing: boolean;
+  is_distinction: boolean;
+}
+
+export interface GradingScaleItem {
+  id: number;
+  school_id: number;
+  name: string;
+  code: string;
+  scale_type: string;
+  description?: string;
+  is_default: boolean;
+  rules: GradingScaleRuleItem[];
+  created_at?: string;
+}
+
+export interface ResultCorrectionItem {
+  id: number;
+  school_id: number;
+  examination_id: number;
+  student_id: number;
+  exam_subject_id: number;
+  old_marks_obtained?: number;
+  new_marks_obtained?: number;
+  old_grade?: string;
+  new_grade?: string;
+  reason: string;
+  status: "Pending" | "Approved" | "Rejected";
+  student_name?: string;
+  subject_name?: string;
+  exam_name?: string;
+  review_comments?: string;
+  created_at: string;
+  reviewed_at?: string;
+}
+
+export interface ExaminationAnalyticsData {
+  examination_id: number;
+  examination_name: string;
+  total_eligible_students: number;
+  total_appeared_students: number;
+  total_passed_students: number;
+  total_failed_students: number;
+  overall_pass_percentage: number;
+  overall_average_percentage: number;
+  highest_percentage: number;
+  lowest_percentage: number;
+  grade_distribution: Record<string, number>;
+  subject_wise_analytics: {
+    exam_subject_id: number;
+    subject_id: number;
+    subject_name: string;
+    subject_code: string;
+    class_id: number;
+    class_name: string;
+    total_students: number;
+    passed_students: number;
+    failed_students: number;
+    pass_percentage: number;
+    average_marks: number;
+    max_marks: number;
+    highest_marks: number;
+    lowest_marks: number;
+  }[];
+  academic_support_students: {
+    student_id: number;
+    student_name: string;
+    roll_number?: number;
+    admission_number: string;
+    class_name: string;
+    percentage: number;
+    overall_grade: string;
+    failed_subjects_count: number;
+  }[];
 }
 
 export interface ReportCardSubjectItem {
   subject_name: string;
   subject_code: string;
+  theory_marks?: number;
+  practical_marks?: number;
+  internal_marks?: number;
   max_marks: number;
   pass_marks: number;
   marks_obtained?: number;
   is_absent: boolean;
+  is_exempt?: boolean;
   grade: string;
   grade_point: number;
+  status?: string;
 }
 
 export interface ReportCardItem {
