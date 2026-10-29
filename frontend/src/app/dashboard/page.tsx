@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { api, DashboardStats } from "@/lib/api";
 import {
@@ -37,6 +38,7 @@ import {
 } from "recharts";
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,8 +57,34 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    fetchStats();
-  }, []);
+    api
+      .getMe()
+      .then((u) => {
+        const roles = (u.roles || []).map((r: any) => r.slug);
+        const isSuperOrAdmin =
+          roles.includes("super_admin") ||
+          roles.includes("school_admin") ||
+          roles.includes("principal");
+        if (!isSuperOrAdmin) {
+          if (roles.includes("student")) {
+            router.replace("/portal");
+            return;
+          }
+          if (roles.includes("parent")) {
+            router.replace("/parent");
+            return;
+          }
+          if (roles.includes("teacher") || roles.includes("class_teacher")) {
+            router.replace("/teacher");
+            return;
+          }
+        }
+        fetchStats();
+      })
+      .catch(() => {
+        fetchStats();
+      });
+  }, [router]);
 
   const COLORS = ["#6F4E37", "#B08968", "#D7CCC0", "#4A3325"];
 

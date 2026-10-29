@@ -284,6 +284,30 @@ def run_schema_migrations():
         except Exception:
             pass
 
+        # Phase 7: Multi-Channel Communication & Notifications Schema Migration
+        try:
+            notif_cols = [r[1] for r in conn.execute(text("PRAGMA table_info(notifications)")).fetchall()]
+            if "priority" not in notif_cols:
+                conn.execute(text("ALTER TABLE notifications ADD COLUMN priority VARCHAR(20) DEFAULT 'Normal'"))
+            if "dedup_key" not in notif_cols:
+                conn.execute(text("ALTER TABLE notifications ADD COLUMN dedup_key VARCHAR(100)"))
+            conn.commit()
+        except Exception:
+            pass
+
+        try:
+            ann_cols = [r[1] for r in conn.execute(text("PRAGMA table_info(announcements)")).fetchall()]
+            if "scheduled_publish_date" not in ann_cols:
+                conn.execute(text("ALTER TABLE announcements ADD COLUMN scheduled_publish_date DATE"))
+            conn.commit()
+        except Exception:
+            pass
+
+        try:
+            Base.metadata.create_all(bind=engine)
+        except Exception:
+            pass
+
 
 def init_db(db: Session):
     Base.metadata.create_all(bind=engine)

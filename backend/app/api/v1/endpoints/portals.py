@@ -1010,17 +1010,14 @@ def get_parent_child_fees(
     return get_student_fees(student_id, db, current_user)
 
 
-@router.post("/parent/child/{student_id}/pay-fee", response_model=PayFeeResponse)
-@router.post("/parent/children/{student_id}/pay-fee", response_model=PayFeeResponse)
-def parent_pay_student_fee(
-    student_id: int,
+def _execute_fee_payment(
+    student: Student,
     data: PayFeeRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """Authoritative fee payment handler with backend transaction and invoice settlement."""
-    student = _resolve_student(db, current_user, student_id)
-
+    db: Session,
+    current_user: User,
+    source: str = "Parent Portal",
+) -> PayFeeResponse:
+    """Authoritative fee payment handler with backend transaction, ledger update, and invoice settlement."""
     invoice = db.query(Invoice).filter(
         Invoice.id == data.invoice_id,
         Invoice.student_id == student.id,
@@ -1052,7 +1049,7 @@ def parent_pay_student_fee(
         transaction_reference=data.transaction_reference or f"TXN-{receipt_no}",
         collected_by_id=current_user.id,
         status="Success",
-        notes=data.notes or "Instant online payment via Parent Portal",
+        notes=data.notes or f"Instant online payment via {source}",
     )
     db.add(payment)
 
@@ -1077,11 +1074,13 @@ def parent_pay_student_fee(
             "receipt_number": receipt_no,
             "amount": pay_amount,
             "method": data.payment_method,
+            "source": source,
         },
     )
     db.add(audit)
 
-    # Notification for parent
+    # Notification for user
+    link_target = "/portal" if source == "Student Portal" else "/parent"
     notif = Notification(
         school_id=current_user.school_id,
         user_id=current_user.id,
@@ -1089,7 +1088,7 @@ def parent_pay_student_fee(
         message=f"Payment for {invoice.invoice_number} recorded successfully. Receipt: {receipt_no}",
         type="Fee Receipt",
         channel="In-App",
-        link_url="/parent",
+        link_url=link_target,
         is_read=False,
         delivery_status="Delivered",
     )
@@ -1105,6 +1104,31 @@ def parent_pay_student_fee(
         invoice_status=invoice.status,
         payment_date=str(date.today()),
     )
+
+
+@router.post("/parent/child/{student_id}/pay-fee", response_model=PayFeeResponse)
+@router.post("/parent/children/{student_id}/pay-fee", response_model=PayFeeResponse)
+def parent_pay_student_fee(
+    student_id: int,
+    data: PayFeeRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Authoritative parent fee payment handler with backend transaction and invoice settlement."""
+    student = _resolve_student(db, current_user, student_id)
+    return _execute_fee_payment(student, data, db, current_user, source="Parent Portal")
+
+
+@router.post("/student/pay-fee", response_model=PayFeeResponse)
+@router.post("/student/pay", response_model=PayFeeResponse)
+def student_pay_fee(
+    data: PayFeeRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Authoritative student fee payment handler with backend transaction and invoice settlement."""
+    student = _resolve_student(db, current_user, student_id=None)
+    return _execute_fee_payment(student, data, db, current_user, source="Student Portal")
 
 
 # ---------------------------------------------------------------------------

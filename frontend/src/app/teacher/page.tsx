@@ -39,6 +39,19 @@ export default function TeacherPortalPage() {
     "overview" | "classes" | "attendance" | "marks" | "messages" | "profile"
   >("overview");
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab");
+      if (
+        tabParam &&
+        ["overview", "classes", "attendance", "marks", "messages", "profile"].includes(tabParam)
+      ) {
+        setActiveTab(tabParam as any);
+      }
+    }
+  }, []);
+
   // Feedback alert
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 

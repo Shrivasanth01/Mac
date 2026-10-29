@@ -16,6 +16,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const [user, setUser] = useState<UserSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -81,16 +82,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         collapsed={collapsed}
         onToggle={() => handleToggle()}
         setCollapsed={handleToggle}
+        mobileOpen={mobileOpen}
+        setMobileOpen={setMobileOpen}
       />
 
       {/* Main Content Area */}
       <div
         className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out ${
-          collapsed ? "ml-20" : "ml-64"
+          collapsed ? "md:ml-20 ml-0" : "md:ml-64 ml-0"
         }`}
       >
-        <Topbar user={user} />
-        <main className="flex-1 p-6 max-w-7xl w-full mx-auto transition-all duration-300">{children}</main>
+        <Topbar user={user} onMenuClick={() => setMobileOpen(true)} />
+        <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto transition-all duration-300">{children}</main>
       </div>
     </div>
   );

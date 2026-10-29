@@ -422,6 +422,16 @@ def update_examination_status(
     )
 
     if data.status == "Published":
+        try:
+            from app.services.notification_service import notify_exam_published
+            notify_exam_published(
+                db=db,
+                school_id=exam.school_id,
+                exam_name=exam.name,
+                start_date=str(exam.start_date),
+            )
+        except Exception:
+            pass
         return {"message": f"Examination '{exam.name}' results successfully published.", "status": data.status}
     return {"message": f"Examination '{exam.name}' status updated to {data.status}.", "status": data.status}
 

@@ -20,6 +20,7 @@ class Announcement(Base, TimestampMixin):
     author_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     published_date = Column(Date, default=date.today, nullable=False)
     is_published = Column(Boolean, default=True, nullable=False)
+    scheduled_publish_date = Column(Date, nullable=True)
     attachment_url = Column(String(500), nullable=True)
 
     # Relationships
@@ -36,11 +37,13 @@ class Notification(Base, TimestampMixin):
     title = Column(String(255), nullable=False)
     message = Column(Text, nullable=False)
     type = Column(String(50), default="General", nullable=False)  # Fee Reminder, Attendance Alert, Exam Published, Homework, Announcement, System
+    priority = Column(String(20), default="Normal", nullable=False)  # Normal, Important, Urgent
     channel = Column(String(30), default="In-App", nullable=False)  # In-App, SMS, Email, Push
     link_url = Column(String(255), nullable=True)
     is_read = Column(Boolean, default=False, nullable=False)
     read_at = Column(DateTime, nullable=True)
     delivery_status = Column(String(30), default="Delivered", nullable=False)  # Delivered, Pending, Failed
+    dedup_key = Column(String(100), nullable=True, index=True)
 
     # Relationships
     user = relationship("User")
@@ -111,4 +114,62 @@ class SchoolMessage(Base, TimestampMixin):
     recipient = relationship("User", foreign_keys=[recipient_id])
     student = relationship("Student")
     parent_message = relationship("SchoolMessage", remote_side=[id])
+
+
+class NotificationPreference(Base, TimestampMixin):
+    __tablename__ = "notification_preferences"
+
+    id = Column(Integer, primary_key=True, index=True)
+    school_id = Column(Integer, ForeignKey("schools.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+
+    # Channels enabled
+    in_app_enabled = Column(Boolean, default=True, nullable=False)
+    email_enabled = Column(Boolean, default=True, nullable=False)
+    sms_enabled = Column(Boolean, default=False, nullable=False)
+    push_enabled = Column(Boolean, default=False, nullable=False)
+
+    # Event categories enabled
+    attendance_alerts = Column(Boolean, default=True, nullable=False)
+    fee_reminders = Column(Boolean, default=True, nullable=False)
+    exam_updates = Column(Boolean, default=True, nullable=False)
+    homework_alerts = Column(Boolean, default=True, nullable=False)
+    announcements = Column(Boolean, default=True, nullable=False)
+    messages = Column(Boolean, default=True, nullable=False)
+
+    # Relationships
+    user = relationship("User")
+
+
+class NotificationDeliveryLog(Base, TimestampMixin):
+    __tablename__ = "notification_delivery_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    school_id = Column(Integer, ForeignKey("schools.id", ondelete="CASCADE"), nullable=False, index=True)
+    notification_id = Column(Integer, ForeignKey("notifications.id", ondelete="SET NULL"), nullable=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+
+    channel = Column(String(30), nullable=False, index=True)  # In-App, Email, SMS, Push
+    recipient_address = Column(String(255), nullable=True)  # Masked email or phone for privacy
+    event_type = Column(String(50), nullable=False, index=True)  # Attendance Alert, Fee Reminder, etc.
+    status = Column(String(30), default="Pending", nullable=False, index=True)  # Pending, Sent, Delivered, Failed, Skipped
+    attempt_count = Column(Integer, default=1, nullable=False)
+    last_attempt_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    error_message = Column(Text, nullable=True)
+    provider_message_id = Column(String(255), nullable=True)
+
+
+class PushSubscription(Base, TimestampMixin):
+    __tablename__ = "push_subscriptions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    school_id = Column(Integer, ForeignKey("schools.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+
+    endpoint = Column(Text, nullable=False)
+    p256dh = Column(String(255), nullable=False)
+    auth = Column(String(255), nullable=False)
+
+    # Relationships
+    user = relationship("User")
 

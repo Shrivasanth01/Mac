@@ -96,7 +96,7 @@ def test_register_student():
 def test_admissions_pipeline():
     token = get_auth_token()
     headers = {"Authorization": f"Bearer {token}"}
-    res = client.get("/api/v1/admissions", headers=headers)
+    res = client.get("/api/v1/admissions?limit=100", headers=headers)
     assert res.status_code == 200
     data = res.json()
     assert len(data) >= 7

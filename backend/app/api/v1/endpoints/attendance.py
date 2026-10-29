@@ -354,6 +354,26 @@ def save_bulk_student_attendance(
 
     _check_and_generate_consecutive_absence_alerts(school_id, req.class_id, req.section_id, req.date, db)
 
+    # Phase 7: Automatic Event-Based Absence Notification
+    try:
+        from app.services.notification_service import notify_attendance_absent
+        class_name_str = f"{cls_obj.name if cls_obj else 'Class'} {sec_obj.name if sec_obj else ''}".strip()
+        for rec in req.records:
+            if getattr(rec, "status", None) == "Absent":
+                student_obj = db.query(Student).filter(Student.id == rec.student_id).first()
+                if student_obj:
+                    s_name = f"{student_obj.first_name} {student_obj.last_name}"
+                    notify_attendance_absent(
+                        db=db,
+                        school_id=school_id,
+                        student_id=rec.student_id,
+                        student_name=s_name,
+                        class_name=class_name_str,
+                        att_date=str(req.date),
+                    )
+    except Exception as err:
+        logger.warning(f"Failed to dispatch absence notifications safely: {err}")
+
     return {
         "message": f"Attendance sheet for {cls_obj.name if cls_obj else 'Class'} {sec_obj.name if sec_obj else ''} successfully recorded",
         "count": saved_count

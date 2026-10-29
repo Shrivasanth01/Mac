@@ -798,6 +798,20 @@ def create_invoice(
         details={"invoice_number": invoice.invoice_number, "total_amount": invoice.total_amount}
     )
 
+    # Phase 7: Automatic Event-Based Fee Invoice Notification
+    try:
+        from app.services.notification_service import notify_fee_invoice
+        notify_fee_invoice(
+            db=db,
+            school_id=invoice.school_id,
+            student_id=invoice.student_id,
+            invoice_number=invoice.invoice_number,
+            amount=invoice.total_amount,
+            due_date=str(invoice.due_date),
+        )
+    except Exception as e:
+        pass
+
     cls_name = db.query(Class.name).filter(Class.id == invoice.class_id).scalar() if invoice.class_id else None
     sec_name = db.query(Section.name).filter(Section.id == invoice.section_id).scalar() if invoice.section_id else None
     return InvoiceOut(

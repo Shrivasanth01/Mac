@@ -23,7 +23,8 @@ from app.api.v1.endpoints import (
     examinations,
     finance,
     communication,
-    portals
+    portals,
+    notifications,
 )
 
 api_router = APIRouter()
@@ -81,4 +82,9 @@ api_router.include_router(communication.router, prefix="/communication", tags=["
 api_router.include_router(portals.router, prefix="/portals", tags=["Parent, Student & Teacher Portals"])
 api_router.include_router(portals.router, prefix="/portal", tags=["Portals (Singular Alias)"])
 api_router.include_router(communication.router, prefix="", tags=["Notifications & Messaging (Direct Alias)"])
+
+# Phase 7 Endpoints — Notifications v2 & Preferences
+# NOTE: Must be included AFTER the communication.router aliases to ensure the more-specific
+# /notifications/history, /preferences etc. paths take priority when routers are evaluated.
+api_router.include_router(notifications.router, prefix="/notifications", tags=["Notifications v2 & Preferences"])
 

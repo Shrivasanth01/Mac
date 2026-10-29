@@ -94,6 +94,19 @@ export default function ParentPortalPage() {
     "overview" | "attendance" | "timetable" | "exams" | "fees" | "messages" | "profile"
   >("overview");
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab");
+      if (
+        tabParam &&
+        ["overview", "attendance", "timetable", "exams", "fees", "messages", "profile"].includes(tabParam)
+      ) {
+        setActiveTab(tabParam as any);
+      }
+    }
+  }, []);
+
   // Attendance Filter
   const [attendanceFilter, setAttendanceFilter] = useState<string>("All");
 
@@ -835,7 +848,7 @@ export default function ParentPortalPage() {
                               </div>
                               <div className="flex items-center gap-2">
                                 <a
-                                  href={`http://127.0.0.1:8000/api/v1/report-cards/${rc.id}/pdf`}
+                                  href={`/api/v1/report-cards/${rc.id}/pdf`}
                                   target="_blank"
                                   rel="noreferrer"
                                   className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#6F4E37] text-white hover:bg-[#4A3325] transition-colors flex items-center gap-1.5 shadow-xs"

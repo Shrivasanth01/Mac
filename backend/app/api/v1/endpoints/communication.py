@@ -112,6 +112,22 @@ def create_announcement(
     db.commit()
     db.refresh(announcement)
 
+    # Phase 7: Automatic Event-Based Announcement Notification
+    try:
+        from app.services.notification_service import notify_announcement_published
+        if announcement.is_published:
+            notify_announcement_published(
+                db=db,
+                school_id=announcement.school_id,
+                announcement_id=announcement.id,
+                title=announcement.title,
+                target_audience=announcement.target_audience,
+                category=announcement.category,
+                priority=announcement.priority,
+            )
+    except Exception as e:
+        pass
+
     return AnnouncementOut(
         id=announcement.id,
         school_id=announcement.school_id,
@@ -442,7 +458,7 @@ def submit_homework(
 
 @router.get("/messages", response_model=List[SchoolMessageOut])
 def list_messages(
-    box: str = Query("inbox", regex="^(inbox|sent|all)$"),
+    box: str = Query("inbox", pattern="^(inbox|sent|all)$"),
     student_id: Optional[int] = None,
     category: Optional[str] = None,
     limit: int = 50,

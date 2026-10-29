@@ -55,6 +55,19 @@ export default function StudentPortalPage() {
     "homework" | "attendance" | "timetable" | "exams" | "notices" | "fees" | "profile"
   >("homework");
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab");
+      if (
+        tabParam &&
+        ["homework", "attendance", "timetable", "exams", "notices", "fees", "profile"].includes(tabParam)
+      ) {
+        setActiveTab(tabParam as any);
+      }
+    }
+  }, []);
+
   // Attendance filter
   const [attendanceFilter, setAttendanceFilter] = useState<string>("All");
 
@@ -64,6 +77,14 @@ export default function StudentPortalPage() {
   const [editEmergency, setEditEmergency] = useState("");
   const [editAddress, setEditAddress] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
+
+  // Student Pay Fee Modal
+  const [showPayModal, setShowPayModal] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
+  const [payAmount, setPayAmount] = useState<number>(0);
+  const [payMethod, setPayMethod] = useState<string>("UPI");
+  const [payRemarks, setPayRemarks] = useState<string>("Online Tuition Fee Payment via Student Portal");
+  const [processingPayment, setProcessingPayment] = useState(false);
 
   // Homework Submission Modal
   const [selectedHomework, setSelectedHomework] = useState<HomeworkItemRecord | null>(null);
@@ -133,6 +154,47 @@ export default function StudentPortalPage() {
       setFeedback({ type: "error", message: err.message || "Failed to submit assignment." });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleInitiatePay = (inv: any) => {
+    setSelectedInvoice(inv);
+    setPayAmount(inv.due_amount);
+    setPayRemarks(`Payment for invoice ${inv.invoice_number}`);
+    setShowPayModal(true);
+  };
+
+  const handleConfirmStudentPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedInvoice || payAmount <= 0) return;
+    try {
+      setProcessingPayment(true);
+      const res = await api.payStudentFee({
+        invoice_id: selectedInvoice.id,
+        amount: payAmount,
+        payment_method: payMethod,
+        notes: payRemarks,
+      });
+
+      setShowPayModal(false);
+      setFeedback({
+        type: "success",
+        message: `Payment successful! Official receipt ${res.receipt_number} issued. Remaining due: ₹${res.remaining_due.toLocaleString("en-IN")}`,
+      });
+
+      const updatedFees = await api
+        .getStudentFeeStatement(overview?.student.id || selectedInvoice.student_id)
+        .catch(() => null);
+      if (updatedFees) setFeeStatement(updatedFees);
+      const updatedOverview = await api.getStudentPortalOverview().catch(() => null);
+      if (updatedOverview) setOverview(updatedOverview);
+    } catch (err: any) {
+      setFeedback({
+        type: "error",
+        message: err.message || "Payment transaction could not be completed.",
+      });
+    } finally {
+      setProcessingPayment(false);
     }
   };
 
@@ -687,7 +749,7 @@ export default function StudentPortalPage() {
                           </div>
                           <div className="flex items-center gap-2">
                             <a
-                              href={`http://127.0.0.1:8000/api/v1/report-cards/${rc.id}/pdf`}
+                              href={`/api/v1/report-cards/${rc.id}/pdf`}
                               target="_blank"
                               rel="noreferrer"
                               className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#6F4E37] text-white hover:bg-[#4A3325] transition-colors flex items-center gap-1.5 shadow-xs"
@@ -795,12 +857,13 @@ export default function StudentPortalPage() {
                           <th className="p-3 text-right">Paid</th>
                           <th className="p-3 text-right">Due</th>
                           <th className="p-3 text-center">Status</th>
+                          <th className="p-3 text-center">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E7DED5]">
                         {(!feeStatement?.invoices || feeStatement.invoices.length === 0) ? (
                           <tr>
-                            <td colSpan={7} className="p-8 text-center text-[#766B63]">
+                            <td colSpan={8} className="p-8 text-center text-[#766B63]">
                               No student fee invoices have been issued.
                             </td>
                           </tr>
@@ -825,6 +888,18 @@ export default function StudentPortalPage() {
                                 >
                                   {inv.status}
                                 </span>
+                              </td>
+                              <td className="p-3 text-center">
+                                {inv.due_amount > 0 ? (
+                                  <button
+                                    onClick={() => handleInitiatePay(inv)}
+                                    className="px-2.5 py-1 text-xs font-semibold rounded bg-[#6F4E37] text-white hover:bg-[#5A3E2C] transition-colors shadow-xs cursor-pointer"
+                                  >
+                                    Pay Online
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] text-[#387A54] font-medium">Settled</span>
+                                )}
                               </td>
                             </tr>
                           ))
@@ -1146,6 +1221,109 @@ export default function StudentPortalPage() {
                   <span className="text-xs px-3 py-1 rounded-full font-bold bg-[#387A54] text-white">PAID IN FULL</span>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* PAY FEE MODAL */}
+        {showPayModal && selectedInvoice && (
+          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full border border-[#E7DED5] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+              <div className="px-6 py-4 bg-[#FAF8F5] border-b border-[#E7DED5] flex items-center justify-between">
+                <div>
+                  <h3 className="font-bold text-base text-[#29231F]">Online Fee Settlement</h3>
+                  <p className="text-xs text-[#766B63]">{selectedInvoice.invoice_number} • {selectedInvoice.title}</p>
+                </div>
+                <button
+                  onClick={() => setShowPayModal(false)}
+                  className="p-1.5 rounded-lg text-[#766B63] hover:bg-black/5 transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleConfirmStudentPayment} className="p-6 space-y-4">
+                <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] space-y-1">
+                  <div className="flex justify-between text-xs text-[#766B63]">
+                    <span>Total Billed:</span>
+                    <span className="font-medium text-[#29231F]">₹{selectedInvoice.total_amount.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div className="flex justify-between text-xs text-[#766B63]">
+                    <span>Already Paid:</span>
+                    <span className="font-medium text-[#387A54]">₹{selectedInvoice.paid_amount.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div className="flex justify-between text-xs font-bold text-[#4A3325] pt-1 border-t border-[#E7DED5]">
+                    <span>Current Outstanding:</span>
+                    <span className="text-[#B7791F]">₹{selectedInvoice.due_amount.toLocaleString("en-IN")}</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#29231F] mb-1">
+                    Payment Amount (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="1"
+                    max={selectedInvoice.due_amount}
+                    required
+                    value={payAmount}
+                    onChange={(e) => setPayAmount(Number(e.target.value))}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#E7DED5] focus:outline-none focus:border-[#6F4E37] font-semibold text-[#29231F]"
+                  />
+                  <p className="text-[11px] text-[#766B63] mt-1">
+                    You can pay the full amount or a partial installment.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#29231F] mb-1">
+                    Payment Instrument *
+                  </label>
+                  <select
+                    value={payMethod}
+                    onChange={(e) => setPayMethod(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#E7DED5] focus:outline-none focus:border-[#6F4E37] text-[#29231F]"
+                  >
+                    <option value="UPI">UPI / QR Code / VPA</option>
+                    <option value="Debit Card">Debit Card</option>
+                    <option value="Credit Card">Credit Card</option>
+                    <option value="Net Banking">Net Banking (IMPS/NEFT)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#29231F] mb-1">
+                    Remarks / Notes
+                  </label>
+                  <input
+                    type="text"
+                    value={payRemarks}
+                    onChange={(e) => setPayRemarks(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#E7DED5] focus:outline-none focus:border-[#6F4E37] text-[#29231F]"
+                    placeholder="e.g. Term 1 installment payment"
+                  />
+                </div>
+
+                <div className="pt-2 flex items-center justify-end gap-3 border-t border-[#E7DED5]">
+                  <button
+                    type="button"
+                    onClick={() => setShowPayModal(false)}
+                    className="px-4 py-2 text-sm font-semibold rounded-lg text-[#766B63] hover:bg-[#FAF8F5] transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={processingPayment || payAmount <= 0}
+                    className="flex items-center gap-1.5 px-5 py-2 text-sm font-semibold rounded-lg bg-[#387A54] text-white hover:bg-[#2C6143] transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                  >
+                    {processingPayment && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Confirm & Pay ₹{payAmount.toLocaleString("en-IN")}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}

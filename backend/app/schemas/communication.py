@@ -11,6 +11,7 @@ class AnnouncementCreate(BaseModel):
     target_audience: str = "All"  # All, Students, Parents, Teachers, Staff
     target_class_id: Optional[int] = None
     published_date: Optional[date] = None
+    scheduled_publish_date: Optional[date] = None
     attachment_url: Optional[str] = None
 
 
@@ -28,6 +29,7 @@ class AnnouncementOut(BaseModel):
     author_id: Optional[int] = None
     author_name: Optional[str] = None
     published_date: date
+    scheduled_publish_date: Optional[date] = None
     is_published: bool
     attachment_url: Optional[str] = None
     created_at: datetime
@@ -38,6 +40,7 @@ class NotificationCreate(BaseModel):
     title: str
     message: str
     type: str = "General"
+    priority: str = "Normal"
     channel: str = "In-App"
     link_url: Optional[str] = None
 
@@ -50,12 +53,99 @@ class NotificationOut(BaseModel):
     title: str
     message: str
     type: str
+    priority: str = "Normal"
     channel: str
     link_url: Optional[str] = None
     is_read: bool
     read_at: Optional[datetime] = None
     delivery_status: str
     created_at: datetime
+
+
+class NotificationPaginationOut(BaseModel):
+    total: int
+    unread_count: int
+    items: List[NotificationOut]
+    skip: int
+    limit: int
+
+
+class NotificationPreferenceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    user_id: int
+    school_id: int
+    in_app_enabled: bool
+    email_enabled: bool
+    sms_enabled: bool
+    push_enabled: bool
+    attendance_alerts: bool
+    fee_reminders: bool
+    exam_updates: bool
+    homework_alerts: bool
+    announcements: bool
+    messages: bool
+
+
+class NotificationPreferenceUpdate(BaseModel):
+    in_app_enabled: Optional[bool] = None
+    email_enabled: Optional[bool] = None
+    sms_enabled: Optional[bool] = None
+    push_enabled: Optional[bool] = None
+    attendance_alerts: Optional[bool] = None
+    fee_reminders: Optional[bool] = None
+    exam_updates: Optional[bool] = None
+    homework_alerts: Optional[bool] = None
+    announcements: Optional[bool] = None
+    messages: Optional[bool] = None
+
+
+class NotificationDeliveryLogOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    school_id: int
+    notification_id: Optional[int] = None
+    user_id: Optional[int] = None
+    channel: str
+    recipient_address: Optional[str] = None
+    event_type: str
+    status: str
+    attempt_count: int
+    last_attempt_at: datetime
+    error_message: Optional[str] = None
+    provider_message_id: Optional[str] = None
+    created_at: datetime
+
+
+class PushSubscriptionCreate(BaseModel):
+    endpoint: str
+    p256dh: str
+    auth: str
+
+
+class PushSubscriptionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    user_id: int
+    endpoint: str
+    created_at: datetime
+
+
+class TestNotificationSendRequest(BaseModel):
+    channel: str = "Email"  # Email, SMS, In-App, Push
+    recipient: str  # email or phone
+    template_type: str = "attendance_absent"  # attendance_absent, fee_reminder, exam_schedule, homework_assigned, announcement
+    title: Optional[str] = None
+    message: Optional[str] = None
+
+
+class TestNotificationSendResponse(BaseModel):
+    success: bool
+    channel: str
+    recipient: str
+    status: str
+    delivery_log_id: Optional[int] = None
+    message: str
 
 
 class HomeworkCreate(BaseModel):

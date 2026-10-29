@@ -30,6 +30,27 @@ class Settings(BaseSettings):
     
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "./uploads")
     
+    # Email / SMTP Configuration (Phase 7)
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "localhost")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "1025"))
+    SMTP_USER: Union[str, None] = os.getenv("SMTP_USER", None)
+    SMTP_PASSWORD: Union[str, None] = os.getenv("SMTP_PASSWORD", None)
+    SMTP_FROM_EMAIL: str = os.getenv("SMTP_FROM_EMAIL", "notifications@school.edu.in")
+    SMTP_FROM_NAME: str = os.getenv("SMTP_FROM_NAME", "Delhi Public International School")
+    SMTP_TLS: bool = os.getenv("SMTP_TLS", "False").lower() in ("true", "1", "t")
+    EMAIL_DEV_MODE: bool = os.getenv("EMAIL_DEV_MODE", "True").lower() in ("true", "1", "t")
+
+    # SMS Configuration (Phase 7)
+    SMS_PROVIDER: str = os.getenv("SMS_PROVIDER", "mock")
+    SMS_API_KEY: Union[str, None] = os.getenv("SMS_API_KEY", None)
+    SMS_SENDER_ID: str = os.getenv("SMS_SENDER_ID", "DPISMS")
+    SMS_DEV_MODE: bool = os.getenv("SMS_DEV_MODE", "True").lower() in ("true", "1", "t")
+
+    # Web Push Configuration (Phase 7)
+    VAPID_PUBLIC_KEY: Union[str, None] = os.getenv("VAPID_PUBLIC_KEY", None)
+    VAPID_PRIVATE_KEY: Union[str, None] = os.getenv("VAPID_PRIVATE_KEY", None)
+    VAPID_CLAIMS_SUB: str = os.getenv("VAPID_CLAIMS_SUB", "mailto:admin@school.edu.in")
+    
     model_config = {
         "case_sensitive": True,
         "env_file": ".env"

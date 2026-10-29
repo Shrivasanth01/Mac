@@ -1541,6 +1541,81 @@ export const api = {
       method: "POST",
     });
   },
+  // Phase 7: Notifications v2, History, Preferences & Multi-Channel
+  getNotificationHistory: (params?: {
+    skip?: number;
+    limit?: number;
+    type?: string;
+    is_read?: boolean;
+    priority?: string;
+  }) => {
+    const q = new URLSearchParams();
+    if (params?.skip !== undefined) q.append("skip", params.skip.toString());
+    if (params?.limit !== undefined) q.append("limit", params.limit.toString());
+    if (params?.type) q.append("type", params.type);
+    if (params?.is_read !== undefined) q.append("is_read", params.is_read.toString());
+    if (params?.priority) q.append("priority", params.priority);
+    return fetchAPI<NotificationPaginationRecord>(`/notifications/history?${q.toString()}`);
+  },
+  getNotificationPreferences: (userId?: number) => {
+    const q = userId ? `?user_id=${userId}` : "";
+    return fetchAPI<NotificationPreferenceRecord>(`/notifications/preferences${q}`);
+  },
+  updateNotificationPreferences: (data: Partial<NotificationPreferenceRecord>, userId?: number) => {
+    const q = userId ? `?user_id=${userId}` : "";
+    return fetchAPI<NotificationPreferenceRecord>(`/notifications/preferences${q}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  },
+  getDeliveryLogs: (params?: {
+    channel?: string;
+    status?: string;
+    event_type?: string;
+    skip?: number;
+    limit?: number;
+  }) => {
+    const q = new URLSearchParams();
+    if (params?.channel) q.append("channel", params.channel);
+    if (params?.status) q.append("status", params.status);
+    if (params?.event_type) q.append("event_type", params.event_type);
+    if (params?.skip !== undefined) q.append("skip", params.skip.toString());
+    if (params?.limit !== undefined) q.append("limit", params.limit.toString());
+    return fetchAPI<NotificationDeliveryLogRecord[]>(`/notifications/delivery-logs?${q.toString()}`);
+  },
+  registerPushSubscription: (data: { endpoint: string; p256dh: string; auth: string }) => {
+    return fetchAPI<PushSubscriptionRecord>("/notifications/push-subscriptions", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+  getPushSubscriptions: () => {
+    return fetchAPI<PushSubscriptionRecord[]>("/notifications/push-subscriptions");
+  },
+  deletePushSubscription: (subId: number) => {
+    return fetchAPI<{ message: string }>(`/notifications/push-subscriptions/${subId}`, {
+      method: "DELETE",
+    });
+  },
+  testNotificationSend: (data: {
+    channel: string;
+    recipient: string;
+    template_type: string;
+    title?: string;
+    message?: string;
+  }) => {
+    return fetchAPI<{
+      success: boolean;
+      channel: string;
+      recipient: string;
+      status: string;
+      delivery_log_id?: number;
+      message: string;
+    }>("/notifications/test-send", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
   getHomeworkList: (params?: { class_id?: number; section_id?: number; subject_id?: number }) => {
     const q = new URLSearchParams();
     if (params?.class_id) q.append("class_id", params.class_id.toString());
@@ -1678,6 +1753,27 @@ export const api = {
       invoice_status: string;
       payment_date: string;
     }>(`/portals/parent/child/${studentId}/pay-fee`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  payStudentFee: (payload: {
+    invoice_id: number;
+    amount: number;
+    payment_method?: string;
+    transaction_reference?: string;
+    notes?: string;
+  }) => {
+    return fetchAPI<{
+      success: boolean;
+      message: string;
+      receipt_number: string;
+      transaction_reference?: string;
+      amount_paid: number;
+      remaining_due: number;
+      invoice_status: string;
+      payment_date: string;
+    }>("/portals/student/pay-fee", {
       method: "POST",
       body: JSON.stringify(payload),
     });
@@ -2603,11 +2699,59 @@ export interface NotificationItemRecord {
   title: string;
   message: string;
   type: string;
+  priority?: string;
   channel: string;
   link_url?: string;
   is_read: boolean;
   read_at?: string;
   delivery_status: string;
+  created_at: string;
+}
+
+export interface NotificationPaginationRecord {
+  total: number;
+  unread_count: number;
+  items: NotificationItemRecord[];
+  skip: number;
+  limit: number;
+}
+
+export interface NotificationPreferenceRecord {
+  id: number;
+  user_id: number;
+  school_id: number;
+  in_app_enabled: boolean;
+  email_enabled: boolean;
+  sms_enabled: boolean;
+  push_enabled: boolean;
+  attendance_alerts: boolean;
+  fee_reminders: boolean;
+  exam_updates: boolean;
+  homework_alerts: boolean;
+  announcements: boolean;
+  messages: boolean;
+}
+
+export interface NotificationDeliveryLogRecord {
+  id: number;
+  school_id: number;
+  notification_id?: number;
+  user_id?: number;
+  channel: string;
+  recipient_address?: string;
+  event_type: string;
+  status: string;
+  attempt_count: number;
+  last_attempt_at: string;
+  error_message?: string;
+  provider_message_id?: string;
+  created_at: string;
+}
+
+export interface PushSubscriptionRecord {
+  id: number;
+  user_id: number;
+  endpoint: string;
   created_at: string;
 }
 
