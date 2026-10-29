@@ -28,6 +28,54 @@ export const Topbar: React.FC<TopbarProps> = ({ user, academicYear = "2026-2027"
 
   const primaryRole = user?.roles?.[0]?.name || (user?.is_superuser ? "Super Admin" : "Staff");
 
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+
+  const fetchNotifs = async () => {
+    try {
+      const [list, countRes] = await Promise.all([
+        api.getNotifications(8),
+        api.getUnreadNotificationsCount().catch(() => ({ unread_count: 0 })),
+      ]);
+      setNotifications(list || []);
+      setUnreadCount(countRes.unread_count || 0);
+    } catch {
+      // ignore
+    }
+  };
+
+  React.useEffect(() => {
+    fetchNotifs();
+    const interval = setInterval(fetchNotifs, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleMarkAllRead = async () => {
+    try {
+      await api.markAllNotificationsRead();
+      setUnreadCount(0);
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleNotificationClick = async (notif: any) => {
+    if (!notif.is_read) {
+      try {
+        await api.markNotificationRead(notif.id);
+        setUnreadCount(prev => Math.max(0, prev - 1));
+        setNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, is_read: true } : n));
+      } catch {
+        // ignore
+      }
+    }
+    setNotificationsOpen(false);
+    if (notif.link_url) {
+      router.push(notif.link_url);
+    }
+  };
+
   return (
     <header className="h-16 bg-white border-b border-[#E7DED5] flex items-center justify-between px-6 sticky top-0 z-30 shadow-xs">
       {/* Search Input */}
@@ -53,31 +101,69 @@ export const Topbar: React.FC<TopbarProps> = ({ user, academicYear = "2026-2027"
         {/* Notifications Bell */}
         <div className="relative">
           <button
-            onClick={() => setNotificationsOpen(!notificationsOpen)}
-            className="p-2 rounded-lg text-[#766B63] hover:text-[#4A3325] hover:bg-[#FAF8F5] relative transition-colors"
+            onClick={() => {
+              setNotificationsOpen(!notificationsOpen);
+              if (!notificationsOpen) fetchNotifs();
+            }}
+            className="p-2 rounded-lg text-[#766B63] hover:text-[#4A3325] hover:bg-[#FAF8F5] relative transition-colors cursor-pointer"
             title="Notifications"
           >
             <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#B54747] ring-2 ring-white"></span>
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#B54747] text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
           </button>
 
           {notificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E7DED5] rounded-xl shadow-lg p-3 z-50 animate-in fade-in slide-in-from-top-1">
+            <div className="absolute right-0 mt-2 w-84 bg-white border border-[#E7DED5] rounded-xl shadow-lg p-3 z-50 animate-in fade-in slide-in-from-top-1">
               <div className="flex items-center justify-between pb-2 border-b border-[#E7DED5]">
-                <h3 className="text-xs font-semibold text-[#29231F]">Notifications</h3>
-                <span className="text-[10px] text-[#6F4E37] font-medium cursor-pointer">Mark all read</span>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xs font-semibold text-[#29231F]">Notifications</h3>
+                  {unreadCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#6F4E37]/10 text-[#6F4E37] text-[10px] font-semibold">
+                      {unreadCount} unread
+                    </span>
+                  )}
+                </div>
+                <button
+                  onClick={handleMarkAllRead}
+                  className="text-[10px] text-[#6F4E37] hover:underline font-medium cursor-pointer"
+                >
+                  Mark all read
+                </button>
               </div>
-              <div className="py-2 space-y-2 text-xs">
-                <div className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5]/60">
-                  <p className="font-semibold text-[#29231F]">Fee Collection Milestone</p>
-                  <p className="text-[11px] text-[#766B63]">Q1 fee collection passed 85% target.</p>
-                  <span className="text-[9px] text-[#B08968]">10m ago</span>
-                </div>
-                <div className="p-2 rounded-lg hover:bg-[#FAF8F5]">
-                  <p className="font-semibold text-[#29231F]">Admission Enquiry</p>
-                  <p className="text-[11px] text-[#766B63]">3 new class XI applications received.</p>
-                  <span className="text-[9px] text-[#766B63]">1h ago</span>
-                </div>
+
+              <div className="py-2 space-y-1.5 max-h-72 overflow-y-auto text-xs">
+                {notifications.length === 0 ? (
+                  <p className="text-center py-4 text-[#766B63] text-xs">No notifications right now.</p>
+                ) : (
+                  notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      onClick={() => handleNotificationClick(n)}
+                      className={`p-2.5 rounded-lg border transition-all cursor-pointer ${
+                        n.is_read
+                          ? "bg-white border-transparent hover:bg-[#FAF8F5]"
+                          : "bg-[#FAF8F5] border-[#E8DCCF] hover:border-[#6F4E37]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-0.5">
+                        <p className={`text-xs ${n.is_read ? "font-medium text-[#29231F]" : "font-bold text-[#4A3325]"}`}>
+                          {n.title}
+                        </p>
+                        {!n.is_read && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#6F4E37]"></span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[#766B63] line-clamp-2">{n.message}</p>
+                      <span className="text-[9px] text-[#B08968] font-medium mt-1 inline-block">
+                        {n.created_at ? new Date(n.created_at).toLocaleDateString() : "Recent"}
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}

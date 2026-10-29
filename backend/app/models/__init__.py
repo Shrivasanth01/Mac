@@ -39,7 +39,7 @@ from app.models.finance import (
     PaymentGatewayEvent,
     Expense
 )
-from app.models.communication import Announcement, Notification, Homework, HomeworkSubmission
+from app.models.communication import Announcement, Notification, Homework, HomeworkSubmission, SchoolMessage
 
 __all__ = [
     "Base",
@@ -96,5 +96,6 @@ __all__ = [
     "Notification",
     "Homework",
     "HomeworkSubmission",
+    "SchoolMessage",
 ]
 

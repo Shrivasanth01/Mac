@@ -88,3 +88,27 @@ class HomeworkSubmission(Base, TimestampMixin):
     # Relationships
     homework = relationship("Homework", back_populates="submissions")
     student = relationship("Student")
+
+
+class SchoolMessage(Base, TimestampMixin):
+    __tablename__ = "school_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    school_id = Column(Integer, ForeignKey("schools.id", ondelete="CASCADE"), nullable=False, index=True)
+    sender_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipient_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    student_id = Column(Integer, ForeignKey("students.id", ondelete="SET NULL"), nullable=True, index=True)
+
+    subject = Column(String(255), nullable=False)
+    content = Column(Text, nullable=False)
+    category = Column(String(50), default="General", nullable=False)  # General, Academic Inquiry, Attendance Note, Teacher Feedback
+    is_read = Column(Boolean, default=False, nullable=False)
+    read_at = Column(DateTime, nullable=True)
+    parent_message_id = Column(Integer, ForeignKey("school_messages.id", ondelete="SET NULL"), nullable=True)
+
+    # Relationships
+    sender = relationship("User", foreign_keys=[sender_id])
+    recipient = relationship("User", foreign_keys=[recipient_id])
+    student = relationship("Student")
+    parent_message = relationship("SchoolMessage", remote_side=[id])
+

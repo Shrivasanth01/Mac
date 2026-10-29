@@ -78,4 +78,7 @@ api_router.include_router(finance.router, prefix="/fees", tags=["Fees & Financia
 
 # Phase 6 Endpoints
 api_router.include_router(communication.router, prefix="/communication", tags=["Communication & Notifications"])
-api_router.include_router(portals.router, prefix="/portals", tags=["Parent & Student Portals"])
+api_router.include_router(portals.router, prefix="/portals", tags=["Parent, Student & Teacher Portals"])
+api_router.include_router(portals.router, prefix="/portal", tags=["Portals (Singular Alias)"])
+api_router.include_router(communication.router, prefix="", tags=["Notifications & Messaging (Direct Alias)"])
+

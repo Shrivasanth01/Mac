@@ -26,7 +26,8 @@ import {
   BookMarked,
   Megaphone,
   UserCheck,
-  Compass
+  Compass,
+  Mail,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -99,9 +100,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       group: "Portals & Communications",
       items: [
-        { name: "Notice Board & Circulars", href: "/announcements", icon: Megaphone },
+        { name: "Teacher Workspace", href: "/teacher", icon: Briefcase },
         { name: "Parent Portal", href: "/parent", icon: UserCheck },
         { name: "Student Portal", href: "/portal", icon: Compass },
+        { name: "Messages & Mail", href: "/messages", icon: Mail },
+        { name: "Notice Board & Circulars", href: "/announcements", icon: Megaphone },
       ],
     },
   ];

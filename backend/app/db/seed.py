@@ -1,3 +1,7 @@
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
+
 from sqlalchemy.orm import Session
 from datetime import date, datetime, timedelta
 from app.core.database import SessionLocal, engine, Base
@@ -31,7 +35,7 @@ from app.models.finance import (
     PaymentGatewayEvent,
     Expense
 )
-from app.models.communication import Announcement, Notification, Homework, HomeworkSubmission
+from app.models.communication import Announcement, Notification, Homework, HomeworkSubmission, SchoolMessage
 from app.models.examination import Examination, ExamSubject, Mark, ReportCard
 from app.services.grade_service import calculate_cbse_grade, calculate_overall_metrics
 
@@ -272,6 +276,9 @@ def run_schema_migrations():
             ))
             conn.execute(text(
                 "UPDATE examinations SET status = 'Scheduled' WHERE is_published = 0 AND (status IS NULL OR status = 'Draft')"
+            ))
+            conn.execute(text(
+                "UPDATE timetable_entries SET is_published = 1, status = 'Published' WHERE is_published IS NULL OR is_published = 0"
             ))
             conn.commit()
         except Exception:
@@ -1150,8 +1157,145 @@ def init_db(db: Session):
                 delivery_status="Delivered",
             ))
 
+    # 4. Phase 6: Student & Parent Demo Users, Multi-Child Links, Role Notifications & Messages
+    # -------------------------------------------------------------------------
+    # Seed Parent User
+    parent_user = db.query(User).filter(User.username == "parent").first()
+    if not parent_user:
+        parent_user = User(
+            school_id=school.id,
+            email="parent@school.edu.in",
+            username="parent",
+            first_name="Rajesh",
+            last_name="Gupta",
+            phone="+91 9876500111",
+            hashed_password=get_password_hash("parent123"),
+            is_staff=False,
+            is_active=True
+        )
+        db.add(parent_user)
+        db.flush()
+        db.add(UserRole(user_id=parent_user.id, role_id=role_map["parent"].id))
+
+    # Link Parent User to Guardian Rajesh Gupta
+    rajesh_guardian = db.query(Guardian).filter(Guardian.first_name == "Rajesh", Guardian.last_name == "Gupta").first()
+    if rajesh_guardian:
+        rajesh_guardian.user_id = parent_user.id
+        db.flush()
+
+        # Link Rajesh Gupta to Aarav Gupta (Student 1) and Diya Sharma (Student 2) for Multi-Child testing
+        aarav_student = db.query(Student).filter(Student.first_name == "Aarav", Student.last_name == "Gupta").first()
+        diya_student = db.query(Student).filter(Student.first_name == "Diya", Student.last_name == "Sharma").first()
+
+        if aarav_student:
+            link1 = db.query(StudentGuardian).filter(
+                StudentGuardian.student_id == aarav_student.id,
+                StudentGuardian.guardian_id == rajesh_guardian.id
+            ).first()
+            if not link1:
+                db.add(StudentGuardian(student_id=aarav_student.id, guardian_id=rajesh_guardian.id, is_primary=True, relationship_name="Father"))
+
+        if diya_student:
+            link2 = db.query(StudentGuardian).filter(
+                StudentGuardian.student_id == diya_student.id,
+                StudentGuardian.guardian_id == rajesh_guardian.id
+            ).first()
+            if not link2:
+                db.add(StudentGuardian(student_id=diya_student.id, guardian_id=rajesh_guardian.id, is_primary=False, relationship_name="Legal Guardian"))
+
+    # Seed Student User
+    student_user = db.query(User).filter(User.username == "student").first()
+    if not student_user:
+        student_user = User(
+            school_id=school.id,
+            email="student@school.edu.in",
+            username="student",
+            first_name="Aarav",
+            last_name="Gupta",
+            phone="+91 9876500111",
+            hashed_password=get_password_hash("student123"),
+            is_staff=False,
+            is_active=True
+        )
+        db.add(student_user)
+        db.flush()
+        db.add(UserRole(user_id=student_user.id, role_id=role_map["student"].id))
+
+    # Link Student User to Student Aarav Gupta
+    aarav_stu = db.query(Student).filter(Student.first_name == "Aarav", Student.last_name == "Gupta").first()
+    if aarav_stu:
+        aarav_stu.user_id = student_user.id
+        db.flush()
+
+    # Seed Teacher User reference (Anita Singh)
+    teacher_user = db.query(User).filter(User.email == "teacher@school.edu.in").first()
+
+    # Seed Role-specific notifications
+    if student_user:
+        s_notifs = [
+            ("CBSE Term Results Available", "Your Mid-Term Examination 2026-27 results and digital report card are now published.", "Result Published", "/portal"),
+            ("New Mathematics Homework", "Quadratic Equations Problem Set 4.2 has been assigned. Due in 2 days.", "Homework", "/portal"),
+            ("Library Return Reminder", "NCERT Exemplar Class 10 is due for return by Friday to the central library.", "Library", "/portal"),
+        ]
+        for t, m, n_t, lk in s_notifs:
+            if not db.query(Notification).filter(Notification.title == t, Notification.user_id == student_user.id).first():
+                db.add(Notification(school_id=school.id, user_id=student_user.id, title=t, message=m, type=n_t, channel="In-App", link_url=lk, is_read=False, delivery_status="Delivered"))
+
+    if parent_user:
+        p_notifs = [
+            ("Aarav Attendance Commendation", "Aarav has attained 96.5% attendance for the current term.", "Attendance Alert", "/parent"),
+            ("Diya Fee Due Reminder", "Tuition invoice INV-2026-0002 has an outstanding due of ₹25,000.", "Fee Due", "/parent"),
+            ("Parent-Teacher Conference Scheduled", "Annual Term 1 PTM will take place on Saturday, 10:00 AM to 1:00 PM.", "Event", "/parent"),
+        ]
+        for t, m, n_t, lk in p_notifs:
+            if not db.query(Notification).filter(Notification.title == t, Notification.user_id == parent_user.id).first():
+                db.add(Notification(school_id=school.id, user_id=parent_user.id, title=t, message=m, type=n_t, channel="In-App", link_url=lk, is_read=False, delivery_status="Delivered"))
+
+    if teacher_user:
+        t_notifs = [
+            ("Pending Marks Submission", "Class 10 A Mathematics Mid-Term examination marks entry deadline is approaching.", "Marks Submission", "/teacher"),
+            ("Daily Attendance Pending", "Class 10 Section A attendance for today has not been finalized.", "Attendance Task", "/teacher"),
+            ("Timetable Update", "Period 3 on Wednesday has been relocated to Physics Lab 2.", "Timetable Change", "/teacher"),
+        ]
+        for t, m, n_t, lk in t_notifs:
+            if not db.query(Notification).filter(Notification.title == t, Notification.user_id == teacher_user.id).first():
+                db.add(Notification(school_id=school.id, user_id=teacher_user.id, title=t, message=m, type=n_t, channel="In-App", link_url=lk, is_read=False, delivery_status="Delivered"))
+
+    # Seed School Messages (Teacher <-> Parent communication)
+    if teacher_user and parent_user and aarav_stu:
+        msg1 = db.query(SchoolMessage).filter(SchoolMessage.subject == "Aarav's Mathematics Progress & Olympiad Mentorship").first()
+        if not msg1:
+            msg1 = SchoolMessage(
+                school_id=school.id,
+                sender_id=teacher_user.id,
+                recipient_id=parent_user.id,
+                student_id=aarav_stu.id,
+                subject="Aarav's Mathematics Progress & Olympiad Mentorship",
+                content="Dear Mr. Gupta,\n\nAarav has shown exceptional mathematical aptitude in quadratic equations and algebra this term. We would like to nominate him for the CBSE Regional Mathematics Olympiad.\n\nPlease confirm if you would like him to participate in the special after-school coaching sessions starting this Thursday.\n\nWarm regards,\nAnita Singh\nPGT Mathematics",
+                category="Academic Inquiry",
+                is_read=True,
+                read_at=datetime.utcnow() - timedelta(days=1),
+                created_at=datetime.utcnow() - timedelta(days=2),
+            )
+            db.add(msg1)
+            db.flush()
+
+            msg2 = SchoolMessage(
+                school_id=school.id,
+                sender_id=parent_user.id,
+                recipient_id=teacher_user.id,
+                student_id=aarav_stu.id,
+                subject="Re: Aarav's Mathematics Progress & Olympiad Mentorship",
+                content="Dear Mrs. Singh,\n\nThank you so much for the encouraging feedback and nomination. We are delighted to support Aarav's participation in the Olympiad coaching.\n\nCould you please let us know if any specific reference textbooks or problem sets are recommended for home study?\n\nSincerely,\nRajesh Gupta",
+                category="Academic Inquiry",
+                parent_message_id=msg1.id,
+                is_read=False,
+                created_at=datetime.utcnow() - timedelta(hours=14),
+            )
+            db.add(msg2)
+
     db.commit()
-    print("Database initialization, Phase 5 finance, and Phase 6 communication seed complete!")
+    print("Database initialization, Phase 5 finance, and Phase 6 portals/communication seed complete!")
 
 
 if __name__ == "__main__":

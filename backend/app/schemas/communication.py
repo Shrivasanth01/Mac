@@ -153,3 +153,165 @@ class StudentPortalOverviewOut(BaseModel):
     upcoming_exams: List[Dict[str, Any]]
     published_report_cards: List[Dict[str, Any]]
     recent_announcements: List[AnnouncementOut]
+
+
+# Phase 6: Student Profile Schemas
+class StudentProfileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    student_id: str
+    admission_number: str
+    first_name: str
+    middle_name: Optional[str] = None
+    last_name: str
+    full_name: str
+    date_of_birth: date
+    gender: str
+    blood_group: Optional[str] = None
+    category: Optional[str] = "General"
+    nationality: str = "Indian"
+    primary_phone: Optional[str] = None
+    emergency_contact: Optional[str] = None
+    email: Optional[str] = None
+    address: str
+    city: str
+    state: str
+    postal_code: str
+    class_id: int
+    class_name: str
+    section_id: Optional[int] = None
+    section_name: Optional[str] = None
+    roll_number: Optional[int] = None
+    admission_date: date
+    academic_year: str
+    avatar_url: Optional[str] = None
+    medical_notes: Optional[str] = None
+    guardians: List[Dict[str, Any]] = []
+
+
+class StudentProfileUpdate(BaseModel):
+    primary_phone: Optional[str] = None
+    emergency_contact: Optional[str] = None
+    email: Optional[str] = None
+    medical_notes: Optional[str] = None
+
+
+# Phase 6: Parent Profile Schemas
+class ParentProfileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    first_name: str
+    last_name: str
+    full_name: str
+    relationship_type: str = "Parent"
+    phone: str
+    alternate_phone: Optional[str] = None
+    email: Optional[str] = None
+    occupation: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    postal_code: Optional[str] = None
+    emergency_contact: Optional[str] = None
+    linked_children: List[ChildSummaryItem] = []
+
+
+class ParentProfileUpdate(BaseModel):
+    phone: Optional[str] = None
+    alternate_phone: Optional[str] = None
+    email: Optional[str] = None
+    occupation: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    postal_code: Optional[str] = None
+    emergency_contact: Optional[str] = None
+
+
+# Phase 6: Detailed Attendance Record Schema
+class PortalAttendanceDetailOut(BaseModel):
+    student_id: int
+    student_name: str
+    attendance_percentage: float
+    total_working_days: int
+    present_days: int
+    absent_days: int
+    late_days: int
+    half_days: int
+    excused_days: int
+    daily_records: List[Dict[str, Any]]
+
+
+# Phase 6: Teacher Portal Schemas
+class TeacherAssignedClassItem(BaseModel):
+    class_id: int
+    class_name: str
+    section_id: Optional[int] = None
+    section_name: Optional[str] = None
+    subject_id: Optional[int] = None
+    subject_name: Optional[str] = None
+    subject_code: Optional[str] = None
+    is_class_teacher: bool = False
+    student_count: int = 0
+
+
+class TeacherPortalOverviewOut(BaseModel):
+    teacher: Dict[str, Any]
+    assigned_classes: List[TeacherAssignedClassItem]
+    today_timetable: List[Dict[str, Any]]
+    weekly_timetable: List[Dict[str, Any]]
+    pending_attendance_sections: List[Dict[str, Any]]
+    examination_tasks: List[Dict[str, Any]]
+    total_weekly_periods: int
+    recent_announcements: List[AnnouncementOut]
+    unread_notifications_count: int = 0
+
+
+# Phase 6: School Messaging Schemas
+class SchoolMessageCreate(BaseModel):
+    recipient_id: int
+    student_id: Optional[int] = None
+    subject: str
+    content: str
+    category: str = "General"  # General, Academic Inquiry, Attendance Note, Teacher Feedback
+    parent_message_id: Optional[int] = None
+
+
+class SchoolMessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    school_id: int
+    sender_id: int
+    sender_name: str
+    sender_role: str
+    recipient_id: int
+    recipient_name: str
+    student_id: Optional[int] = None
+    student_name: Optional[str] = None
+    subject: str
+    content: str
+    category: str
+    is_read: bool
+    read_at: Optional[datetime] = None
+    parent_message_id: Optional[int] = None
+    created_at: datetime
+
+
+class PayFeeRequest(BaseModel):
+    invoice_id: int
+    amount: float
+    payment_method: str = "UPI"
+    transaction_reference: Optional[str] = None
+    notes: Optional[str] = None
+
+
+class PayFeeResponse(BaseModel):
+    success: bool
+    message: str
+    receipt_number: str
+    amount_paid: float
+    remaining_due: float
+    invoice_status: str
+    payment_date: str
+
+

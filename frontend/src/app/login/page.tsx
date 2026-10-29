@@ -29,7 +29,24 @@ export default function LoginPage() {
         password: password,
       });
       setStoredToken(res.access_token);
-      router.push("/dashboard");
+
+      // Role-aware intelligent portal redirection
+      try {
+        const user = await api.getMe();
+        const roleSlugs = (user.roles || []).map((r: any) => r.slug);
+
+        if (roleSlugs.includes("student")) {
+          router.push("/portal");
+        } else if (roleSlugs.includes("parent")) {
+          router.push("/parent");
+        } else if (roleSlugs.includes("teacher") || roleSlugs.includes("class_teacher")) {
+          router.push("/teacher");
+        } else {
+          router.push("/dashboard");
+        }
+      } catch {
+        router.push("/dashboard");
+      }
     } catch (err: any) {
       setError(err.message || "Failed to authenticate. Please verify your credentials.");
     } finally {
@@ -154,11 +171,11 @@ export default function LoginPage() {
             <p className="text-[11px] font-semibold text-[#766B63] uppercase tracking-wider mb-2.5 text-center">
               Quick Role-Based Demonstration Login
             </p>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-3 gap-2 text-xs">
               <button
                 type="button"
                 onClick={() => setDemoCredentials("admin", "admin123")}
-                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all"
+                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
               >
                 <p className="font-semibold text-[#29231F] text-[11px]">Super Admin</p>
                 <p className="text-[10px] text-[#766B63]">admin / admin123</p>
@@ -166,8 +183,35 @@ export default function LoginPage() {
 
               <button
                 type="button"
+                onClick={() => setDemoCredentials("teacher", "teacher123")}
+                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
+              >
+                <p className="font-semibold text-[#29231F] text-[11px]">Teacher Workspace</p>
+                <p className="text-[10px] text-[#766B63]">teacher / teacher123</p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDemoCredentials("parent", "parent123")}
+                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
+              >
+                <p className="font-semibold text-[#29231F] text-[11px]">Parent Portal</p>
+                <p className="text-[10px] text-[#766B63]">parent / parent123</p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDemoCredentials("student", "student123")}
+                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
+              >
+                <p className="font-semibold text-[#29231F] text-[11px]">Student Portal</p>
+                <p className="text-[10px] text-[#766B63]">student / student123</p>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setDemoCredentials("principal", "principal123")}
-                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all"
+                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
               >
                 <p className="font-semibold text-[#29231F] text-[11px]">Principal</p>
                 <p className="text-[10px] text-[#766B63]">principal / principal123</p>
@@ -175,17 +219,8 @@ export default function LoginPage() {
 
               <button
                 type="button"
-                onClick={() => setDemoCredentials("teacher", "teacher123")}
-                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all"
-              >
-                <p className="font-semibold text-[#29231F] text-[11px]">Sr Teacher</p>
-                <p className="text-[10px] text-[#766B63]">teacher / teacher123</p>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setDemoCredentials("accountant", "accountant123")}
-                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all"
+                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
               >
                 <p className="font-semibold text-[#29231F] text-[11px]">Accountant</p>
                 <p className="text-[10px] text-[#766B63]">accountant / accountant123</p>

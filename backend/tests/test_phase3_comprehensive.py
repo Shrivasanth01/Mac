@@ -518,3 +518,12 @@ def test_timetable_comprehensive_conflicts():
 
     # Clean up test entry
     client.delete(f"/api/v1/timetables/{created_id}", headers=headers)
+
+    # Restore published state for Class 10 Section A so school timetable remains operational
+    client.post("/api/v1/timetables/publish", json={
+        "academic_year_id": y_id,
+        "class_id": c10["id"],
+        "section_id": sec_a["id"],
+        "action": "Publish",
+        "notes": "Restored published schedule"
+    }, headers=headers)

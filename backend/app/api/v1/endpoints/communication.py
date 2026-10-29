@@ -11,8 +11,8 @@ from app.models.school import AcademicYear
 from app.models.academic import Class, Section
 from app.models.subject import Subject
 from app.models.teacher import Teacher
-from app.models.student import Student
-from app.models.communication import Announcement, Notification, Homework, HomeworkSubmission
+from app.models.student import Student, Guardian, StudentGuardian
+from app.models.communication import Announcement, Notification, Homework, HomeworkSubmission, SchoolMessage
 from app.models.audit import AuditLog
 from app.schemas.communication import (
     AnnouncementCreate,
@@ -23,6 +23,8 @@ from app.schemas.communication import (
     HomeworkOut,
     HomeworkSubmissionCreate,
     HomeworkSubmissionOut,
+    SchoolMessageCreate,
+    SchoolMessageOut,
 )
 
 router = APIRouter()
@@ -165,7 +167,21 @@ def list_notifications(
     return notifs
 
 
+@router.get("/notifications/unread-count")
+def get_unread_notifications_count(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    count = db.query(Notification).filter(
+        Notification.school_id == current_user.school_id,
+        Notification.user_id == current_user.id,
+        Notification.is_read == False,
+    ).count()
+    return {"unread_count": count}
+
+
 @router.put("/notifications/{id}/read", response_model=NotificationOut)
+@router.patch("/notifications/{id}/read", response_model=NotificationOut)
 def mark_notification_read(
     id: int,
     db: Session = Depends(get_db),
@@ -187,6 +203,7 @@ def mark_notification_read(
 
 
 @router.put("/notifications/read-all")
+@router.post("/notifications/read-all")
 def mark_all_notifications_read(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -417,3 +434,211 @@ def submit_homework(
         teacher_feedback=sub.teacher_feedback,
         created_at=sub.created_at,
     )
+
+
+# ----------------------------------------------------
+# 4. SCHOOL MESSAGING & COMMUNICATION
+# ----------------------------------------------------
+
+@router.get("/messages", response_model=List[SchoolMessageOut])
+def list_messages(
+    box: str = Query("inbox", regex="^(inbox|sent|all)$"),
+    student_id: Optional[int] = None,
+    category: Optional[str] = None,
+    limit: int = 50,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Retrieve school messages for the authenticated user."""
+    query = db.query(SchoolMessage).filter(SchoolMessage.school_id == current_user.school_id)
+    
+    if box == "inbox":
+        query = query.filter(SchoolMessage.recipient_id == current_user.id)
+    elif box == "sent":
+        query = query.filter(SchoolMessage.sender_id == current_user.id)
+    else: # all
+        query = query.filter((SchoolMessage.recipient_id == current_user.id) | (SchoolMessage.sender_id == current_user.id))
+
+    if student_id:
+        query = query.filter(SchoolMessage.student_id == student_id)
+    if category:
+        query = query.filter(SchoolMessage.category == category)
+
+    messages = query.order_by(desc(SchoolMessage.created_at)).limit(limit).all()
+    results = []
+    for m in messages:
+        sender_role = "Staff"
+        if m.sender and hasattr(m.sender, "user_roles") and m.sender.user_roles:
+            sender_role = m.sender.user_roles[0].role.name
+        
+        results.append(
+            SchoolMessageOut(
+                id=m.id,
+                school_id=m.school_id,
+                sender_id=m.sender_id,
+                sender_name=m.sender.full_name if m.sender else "Staff",
+                sender_role=sender_role,
+                recipient_id=m.recipient_id,
+                recipient_name=m.recipient.full_name if m.recipient else "Recipient",
+                student_id=m.student_id,
+                student_name=m.student.full_name if m.student else None,
+                subject=m.subject,
+                content=m.content,
+                category=m.category,
+                is_read=m.is_read,
+                read_at=m.read_at,
+                parent_message_id=m.parent_message_id,
+                created_at=m.created_at,
+            )
+        )
+    return results
+
+
+@router.post("/messages", response_model=SchoolMessageOut, status_code=status.HTTP_201_CREATED)
+def send_message(
+    data: SchoolMessageCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Send an institutional message to an authorized recipient."""
+    recipient = db.query(User).filter(
+        User.id == data.recipient_id,
+        User.school_id == current_user.school_id,
+        User.is_active == True
+    ).first()
+    if not recipient:
+        raise HTTPException(status_code=404, detail="Recipient user not found in this school")
+
+    if recipient.id == current_user.id:
+        raise HTTPException(status_code=400, detail="Cannot send message to yourself")
+
+    # If student context is attached, check existence
+    student_obj = None
+    if data.student_id:
+        student_obj = db.query(Student).filter(
+            Student.id == data.student_id,
+            Student.school_id == current_user.school_id
+        ).first()
+        if not student_obj:
+            raise HTTPException(status_code=404, detail="Referenced student not found")
+
+    message = SchoolMessage(
+        school_id=current_user.school_id,
+        sender_id=current_user.id,
+        recipient_id=data.recipient_id,
+        student_id=data.student_id,
+        subject=data.subject,
+        content=data.content,
+        category=data.category,
+        parent_message_id=data.parent_message_id,
+        is_read=False,
+    )
+    db.add(message)
+    
+    # Notify recipient via in-app Notification
+    notif = Notification(
+        school_id=current_user.school_id,
+        user_id=recipient.id,
+        title=f"New Message from {current_user.full_name}",
+        message=f"{data.subject}: {data.content[:80]}...",
+        type="Message",
+        channel="In-App",
+        link_url="/messages",
+        is_read=False,
+        delivery_status="Delivered",
+    )
+    db.add(notif)
+    db.commit()
+    db.refresh(message)
+
+    sender_role = "Staff"
+    if current_user.user_roles:
+        sender_role = current_user.user_roles[0].role.name
+
+    return SchoolMessageOut(
+        id=message.id,
+        school_id=message.school_id,
+        sender_id=message.sender_id,
+        sender_name=current_user.full_name,
+        sender_role=sender_role,
+        recipient_id=recipient.id,
+        recipient_name=recipient.full_name,
+        student_id=message.student_id,
+        student_name=student_obj.full_name if student_obj else None,
+        subject=message.subject,
+        content=message.content,
+        category=message.category,
+        is_read=message.is_read,
+        read_at=message.read_at,
+        parent_message_id=message.parent_message_id,
+        created_at=message.created_at,
+    )
+
+
+@router.put("/messages/{id}/read", response_model=SchoolMessageOut)
+@router.patch("/messages/{id}/read", response_model=SchoolMessageOut)
+def mark_message_read(
+    id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Mark a message as read by recipient."""
+    msg = db.query(SchoolMessage).filter(
+        SchoolMessage.id == id,
+        SchoolMessage.school_id == current_user.school_id,
+        SchoolMessage.recipient_id == current_user.id
+    ).first()
+    if not msg:
+        raise HTTPException(status_code=404, detail="Message not found or unauthorized")
+    
+    msg.is_read = True
+    msg.read_at = datetime.utcnow()
+    db.commit()
+    db.refresh(msg)
+
+    sender_role = "Staff"
+    if msg.sender and hasattr(msg.sender, "user_roles") and msg.sender.user_roles:
+        sender_role = msg.sender.user_roles[0].role.name
+
+    return SchoolMessageOut(
+        id=msg.id,
+        school_id=msg.school_id,
+        sender_id=msg.sender_id,
+        sender_name=msg.sender.full_name if msg.sender else "Staff",
+        sender_role=sender_role,
+        recipient_id=msg.recipient_id,
+        recipient_name=msg.recipient.full_name if msg.recipient else "Recipient",
+        student_id=msg.student_id,
+        student_name=msg.student.full_name if msg.student else None,
+        subject=msg.subject,
+        content=msg.content,
+        category=msg.category,
+        is_read=msg.is_read,
+        read_at=msg.read_at,
+        parent_message_id=msg.parent_message_id,
+        created_at=msg.created_at,
+    )
+
+
+@router.get("/messages/recipients")
+def list_available_message_recipients(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Returns list of eligible message recipients for UI selection based on user role."""
+    users = db.query(User).filter(
+        User.school_id == current_user.school_id,
+        User.id != current_user.id,
+        User.is_active == True
+    ).limit(30).all()
+    
+    recipients = []
+    for u in users:
+        role_name = u.user_roles[0].role.name if u.user_roles else "User"
+        recipients.append({
+            "id": u.id,
+            "name": u.full_name,
+            "role": role_name,
+            "email": u.email,
+        })
+    return recipients

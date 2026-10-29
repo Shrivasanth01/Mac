@@ -850,6 +850,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  getDailyAttendanceSheet: (classId: number, sectionId: number, targetDate?: string) => {
+    const q = new URLSearchParams();
+    q.append("class_id", classId.toString());
+    q.append("section_id", sectionId.toString());
+    if (targetDate) q.append("target_date", targetDate);
+    return fetchAPI<StudentAttendanceSheetData>(`/attendance/daily?${q.toString()}`);
+  },
   getAttendanceDetail: (id: number) =>
     fetchAPI<StudentAttendanceDetailItem>(`/attendance/${id}`),
   recordAttendanceCorrection: (id: number, data: { new_status: string; reason: string }) =>
@@ -1575,6 +1582,158 @@ export const api = {
     if (studentId) q.append("student_id", studentId.toString());
     return fetchAPI<StudentPortalOverviewRecordData>(`/portals/student/overview?${q.toString()}`);
   },
+
+  // Phase 6: Universal Dashboard & Profile
+  getPortalDashboard: () => fetchAPI<any>("/portal/dashboard"),
+  getPortalProfile: () => fetchAPI<any>("/portal/profile"),
+  updatePortalProfile: (data: any) =>
+    fetchAPI<any>("/portal/profile", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
+  // Phase 6: Student Portal Sub-Resources
+  getStudentProfile: () => fetchAPI<StudentProfileData>("/portals/student/profile"),
+  updateStudentProfile: (data: Partial<StudentProfileData>) =>
+    fetchAPI<StudentProfileData>("/portals/student/profile", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  getStudentAttendance: (studentId?: number) => {
+    const q = new URLSearchParams();
+    if (studentId) q.append("student_id", studentId.toString());
+    return fetchAPI<PortalAttendanceDetailData>(`/portals/student/attendance?${q.toString()}`);
+  },
+  getStudentTimetable: (studentId?: number) => {
+    const q = new URLSearchParams();
+    if (studentId) q.append("student_id", studentId.toString());
+    return fetchAPI<any>(`/portals/student/timetable?${q.toString()}`);
+  },
+  getStudentResults: (studentId?: number) => {
+    const q = new URLSearchParams();
+    if (studentId) q.append("student_id", studentId.toString());
+    return fetchAPI<any>(`/portals/student/results?${q.toString()}`);
+  },
+  getStudentFees: (studentId?: number) => {
+    const q = new URLSearchParams();
+    if (studentId) q.append("student_id", studentId.toString());
+    return fetchAPI<any>(`/portals/student/fees?${q.toString()}`);
+  },
+
+  // Phase 6: Parent Portal Sub-Resources & Fee Payment
+  getParentProfile: () => fetchAPI<ParentProfileData>("/portals/parent/profile"),
+  updateParentProfile: (data: Partial<ParentProfileData>) =>
+    fetchAPI<ParentProfileData>("/portals/parent/profile", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  getParentChildOverview: (studentId: number) =>
+    fetchAPI<ChildOverviewRecordData>(`/portals/parent/child/${studentId}/overview`),
+  getParentChildAttendance: (studentId: number) =>
+    fetchAPI<PortalAttendanceDetailData>(`/portals/parent/child/${studentId}/attendance`),
+  getParentChildTimetable: (studentId: number) =>
+    fetchAPI<any>(`/portals/parent/child/${studentId}/timetable`),
+  getParentChildResults: (studentId: number) =>
+    fetchAPI<any>(`/portals/parent/child/${studentId}/results`),
+  getParentChildFees: (studentId: number) =>
+    fetchAPI<any>(`/portals/parent/child/${studentId}/fees`),
+  payChildFee: (
+    studentId: number,
+    invoiceIdOrData: number | {
+      invoice_id?: number;
+      amount: number;
+      payment_method?: string;
+      transaction_reference?: string;
+      notes?: string;
+      remarks?: string;
+    },
+    maybeData?: {
+      amount: number;
+      payment_method?: string;
+      transaction_reference?: string;
+      notes?: string;
+      remarks?: string;
+    }
+  ) => {
+    let payload: any;
+    if (typeof invoiceIdOrData === "number") {
+      payload = {
+        invoice_id: invoiceIdOrData,
+        ...maybeData,
+        notes: maybeData?.notes || maybeData?.remarks,
+      };
+    } else {
+      payload = {
+        ...invoiceIdOrData,
+        notes: invoiceIdOrData.notes || invoiceIdOrData.remarks,
+      };
+    }
+    return fetchAPI<{
+      success: boolean;
+      message: string;
+      receipt_number: string;
+      transaction_reference?: string;
+      amount_paid: number;
+      remaining_due: number;
+      invoice_status: string;
+      payment_date: string;
+    }>(`/portals/parent/child/${studentId}/pay-fee`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  // Phase 6: Teacher Workspace & Portal
+  getTeacherPortalOverview: () =>
+    fetchAPI<TeacherPortalOverviewData>("/portals/teacher/overview"),
+  getTeacherClasses: () =>
+    fetchAPI<TeacherAssignedClassData[]>("/portals/teacher/classes"),
+  getTeacherSectionStudents: (classId: number, sectionId: number, search?: string) => {
+    const q = new URLSearchParams();
+    if (search) q.append("search", search);
+    return fetchAPI<{ total: number; students: any[]; [key: string]: any }>(`/portals/teacher/classes/${classId}/sections/${sectionId}/students?${q.toString()}`);
+  },
+  getTeacherTimetable: () =>
+    fetchAPI<any>("/portals/teacher/timetable"),
+  getTeacherAttendanceTasks: () =>
+    fetchAPI<any[]>("/portals/teacher/attendance-tasks"),
+  getTeacherExaminationTasks: () =>
+    fetchAPI<any[]>("/portals/teacher/examination-tasks"),
+
+  // Phase 6: Messaging & Real-Time Notifications
+  getUnreadNotificationsCount: () =>
+    fetchAPI<{ unread_count: number }>("/notifications/unread-count"),
+  getSchoolMessages: (params?: { box?: "inbox" | "sent" | "all"; student_id?: number; category?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.box) q.append("box", params.box);
+    if (params?.student_id) q.append("student_id", params.student_id.toString());
+    if (params?.category) q.append("category", params.category);
+    return fetchAPI<SchoolMessageData[]>(`/messages?${q.toString()}`);
+  },
+  sendSchoolMessage: (data: {
+    recipient_id?: number;
+    receiver_id?: number;
+    subject: string;
+    content: string;
+    student_id?: number;
+    category?: string;
+    priority?: string;
+    parent_message_id?: number;
+  }) =>
+    fetchAPI<SchoolMessageData>("/messages", {
+      method: "POST",
+      body: JSON.stringify({
+        ...data,
+        receiver_id: data.receiver_id ?? data.recipient_id,
+        recipient_id: data.recipient_id ?? data.receiver_id,
+      }),
+    }),
+  markSchoolMessageRead: (id: number) =>
+    fetchAPI<SchoolMessageData>(`/messages/${id}/read`, {
+      method: "PUT",
+    }),
+  getMessageRecipients: () =>
+    fetchAPI<{ id: number; name: string; role: string; email: string }[]>("/messages/recipients"),
 };
 
 // Phase 3 Types
@@ -2564,5 +2723,237 @@ export interface StudentPortalOverviewRecordData {
   }[];
   recent_announcements: AnnouncementItemRecord[];
 }
+
+export interface StudentProfileData {
+  id: number;
+  student_id: string;
+  admission_number: string;
+  first_name: string;
+  middle_name?: string;
+  last_name: string;
+  full_name: string;
+  date_of_birth: string;
+  gender: string;
+  blood_group?: string;
+  category?: string;
+  nationality: string;
+  primary_phone?: string;
+  emergency_contact?: string;
+  email?: string;
+  address: string;
+  city: string;
+  state: string;
+  postal_code: string;
+  class_id: number;
+  class_name: string;
+  section_id?: number;
+  section_name?: string;
+  roll_number?: number;
+  admission_date: string;
+  academic_year: string;
+  avatar_url?: string;
+  medical_notes?: string;
+  phone?: string;
+  dob?: string;
+  guardian_name?: string;
+  guardian_phone?: string;
+  guardian_email?: string;
+  guardians: {
+    id: number;
+    name: string;
+    relationship: string;
+    phone: string;
+    email?: string;
+    is_primary: boolean;
+  }[];
+}
+
+export interface ParentProfileData {
+  id: number;
+  first_name: string;
+  last_name: string;
+  full_name: string;
+  name?: string;
+  relationship_type: string;
+  relationship?: string;
+  phone: string;
+  alternate_phone?: string;
+  email?: string;
+  occupation?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  emergency_contact?: string;
+  linked_children: ChildSummaryRecord[];
+}
+
+export interface PortalAttendanceDetailData {
+  student_id: number;
+  student_name: string;
+  attendance_percentage: number;
+  total_working_days: number;
+  present_days: number;
+  absent_days: number;
+  late_days: number;
+  half_days: number;
+  excused_days: number;
+  daily_records: {
+    id: number;
+    date: string;
+    status: string;
+    remarks?: string;
+    is_finalized: boolean;
+    recorded_by_name?: string;
+  }[];
+  records?: {
+    id: number;
+    date: string;
+    status: string;
+    remarks?: string;
+    is_finalized?: boolean;
+    recorded_by_name?: string;
+  }[];
+  summary?: {
+    attendance_percentage: number;
+    total_working_days: number;
+    present_days: number;
+    absent_days: number;
+    late_days: number;
+    half_days: number;
+    excused_days: number;
+  };
+}
+
+export interface TeacherAssignedClassData {
+  class_id: number;
+  class_name: string;
+  section_id?: number;
+  section_name?: string;
+  subject_id?: number;
+  subject_name?: string;
+  subject_code?: string;
+  is_class_teacher: boolean;
+  student_count: number;
+  room_number?: string;
+}
+
+export interface TeacherPortalOverviewData {
+  teacher: {
+    id: number;
+    employee_id: string;
+    first_name: string;
+    last_name: string;
+    full_name: string;
+    email: string;
+    phone: string;
+    designation: string;
+    department: string;
+    qualification?: string;
+    experience_years: number;
+    specialization?: string;
+    subject_specialization?: string;
+    avatar_url?: string;
+    class_teacher_of?: string;
+    emergency_contact?: string;
+    joining_date?: string;
+  };
+  profile?: {
+    id: number;
+    employee_id: string;
+    first_name: string;
+    last_name: string;
+    full_name: string;
+    email: string;
+    phone: string;
+    designation: string;
+    department: string;
+    qualification?: string;
+    experience_years: number;
+    specialization?: string;
+    subject_specialization?: string;
+    avatar_url?: string;
+    class_teacher_of?: string;
+    emergency_contact?: string;
+    joining_date?: string;
+  };
+  assigned_classes: TeacherAssignedClassData[];
+  today_timetable: {
+    id: number;
+    day_of_week: string;
+    period_number: number;
+    period_name: string;
+    start_time: string;
+    end_time: string;
+    is_break: boolean;
+    class_name: string;
+    section_name: string;
+    subject_name: string;
+    room_number?: string;
+  }[];
+  today_schedule?: any[];
+  weekly_timetable: {
+    id: number;
+    day_of_week: string;
+    period_number: number;
+    period_name: string;
+    start_time: string;
+    end_time: string;
+    is_break: boolean;
+    class_name: string;
+    section_name: string;
+    subject_name: string;
+    room_number?: string;
+  }[];
+  weekly_schedule?: any[];
+  pending_attendance_sections: {
+    class_id: number;
+    class_name: string;
+    section_id: number;
+    section_name: string;
+    date: string;
+    status: string;
+    recorded_count: number;
+  }[];
+  pending_attendance_tasks?: any[];
+  examination_tasks: {
+    exam_subject_id: number;
+    examination_name: string;
+    class_name: string;
+    subject_name: string;
+    exam_date: string;
+    total_students: number;
+    entered_marks: number;
+    status: string;
+    deadline: string;
+    [key: string]: any;
+  }[];
+  pending_marks_submissions?: any[];
+  total_weekly_periods: number;
+  recent_announcements: AnnouncementItemRecord[];
+  unread_notifications_count: number;
+}
+
+export interface SchoolMessageData {
+  id: number;
+  school_id: number;
+  sender_id: number;
+  sender_name: string;
+  sender_role: string;
+  recipient_id: number;
+  recipient_name: string;
+  student_id?: number;
+  student_name?: string;
+  subject: string;
+  content: string;
+  category: string;
+  priority?: "Normal" | "High" | "Urgent" | string;
+  is_read: boolean;
+  read_at?: string;
+  parent_message_id?: number;
+  created_at: string;
+}
+
+
 
 

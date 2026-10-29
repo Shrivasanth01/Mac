@@ -8,6 +8,8 @@ import {
   HomeworkItemRecord,
   WeeklyTimetableGridData,
   StudentFeeStatementData,
+  StudentProfileData,
+  PortalAttendanceDetailData,
 } from "@/lib/api";
 import {
   GraduationCap,
@@ -28,6 +30,13 @@ import {
   Building,
   Receipt,
   Printer,
+  Download,
+  User,
+  Phone,
+  Mail,
+  Edit3,
+  Save,
+  Filter,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -35,12 +44,26 @@ export default function StudentPortalPage() {
   const [overview, setOverview] = useState<StudentPortalOverviewRecordData | null>(null);
   const [timetable, setTimetable] = useState<WeeklyTimetableGridData | null>(null);
   const [feeStatement, setFeeStatement] = useState<StudentFeeStatementData | null>(null);
+  const [attendanceDetail, setAttendanceDetail] = useState<PortalAttendanceDetailData | null>(null);
+  const [studentProfile, setStudentProfile] = useState<StudentProfileData | null>(null);
   const [selectedReceipt, setSelectedReceipt] = useState<any>(null);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Active view tab: "homework" | "timetable" | "exams" | "notices" | "fees"
-  const [activeTab, setActiveTab] = useState<"homework" | "timetable" | "exams" | "notices" | "fees">("homework");
+  // Active view tab: "homework" | "attendance" | "timetable" | "exams" | "notices" | "fees" | "profile"
+  const [activeTab, setActiveTab] = useState<
+    "homework" | "attendance" | "timetable" | "exams" | "notices" | "fees" | "profile"
+  >("homework");
+
+  // Attendance filter
+  const [attendanceFilter, setAttendanceFilter] = useState<string>("All");
+
+  // Profile Edit State
+  const [editProfileMode, setEditProfileMode] = useState(false);
+  const [editPhone, setEditPhone] = useState("");
+  const [editEmergency, setEditEmergency] = useState("");
+  const [editAddress, setEditAddress] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
 
   // Homework Submission Modal
   const [selectedHomework, setSelectedHomework] = useState<HomeworkItemRecord | null>(null);
@@ -52,16 +75,29 @@ export default function StudentPortalPage() {
   const loadStudentData = async () => {
     try {
       setLoading(true);
-      const data = await api.getStudentPortalOverview();
-      setOverview(data);
+      const [overviewData, attData, profData] = await Promise.all([
+        api.getStudentPortalOverview().catch(() => null),
+        api.getStudentAttendance().catch(() => null),
+        api.getStudentProfile().catch(() => null),
+      ]);
 
-      if (data && data.student.section_id) {
-        const tt = await api.getTimetableGrid({ section_id: data.student.section_id }).catch(() => null);
+      setOverview(overviewData);
+      setAttendanceDetail(attData);
+      setStudentProfile(profData);
+
+      if (profData) {
+        setEditPhone(profData.primary_phone || profData.phone || "");
+        setEditEmergency(profData.emergency_contact || "");
+        setEditAddress(profData.address || "");
+      }
+
+      if (overviewData?.student?.section_id) {
+        const tt = await api.getTimetableGrid({ section_id: overviewData.student.section_id }).catch(() => null);
         setTimetable(tt);
       }
 
-      if (data && data.student.id) {
-        const feeData = await api.getStudentFeeStatement(data.student.id).catch(() => null);
+      if (overviewData?.student?.id) {
+        const feeData = await api.getStudentFeeStatement(overviewData.student.id).catch(() => null);
         setFeeStatement(feeData);
       }
     } catch (err: any) {
@@ -99,6 +135,33 @@ export default function StudentPortalPage() {
       setSubmitting(false);
     }
   };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setSavingProfile(true);
+      await api.updateStudentProfile({
+        primary_phone: editPhone,
+        phone: editPhone,
+        emergency_contact: editEmergency,
+        address: editAddress,
+      });
+      setFeedback({ type: "success", message: "Contact information updated successfully." });
+      setEditProfileMode(false);
+      const prof = await api.getStudentProfile().catch(() => null);
+      if (prof) setStudentProfile(prof);
+    } catch (err: any) {
+      setFeedback({ type: "error", message: err.message || "Failed to update profile." });
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  // Filter attendance records
+  const filteredAttendance = (attendanceDetail?.records || []).filter((rec) => {
+    if (attendanceFilter === "All") return true;
+    return rec.status.toLowerCase() === attendanceFilter.toLowerCase();
+  });
 
   return (
     <DashboardLayout>
@@ -188,10 +251,10 @@ export default function StudentPortalPage() {
                   </div>
                 </div>
                 <div className="mt-2 text-2xl font-bold text-[#387A54]">
-                  {overview.attendance_percentage}%
+                  {attendanceDetail?.summary?.attendance_percentage ?? overview.attendance_percentage}%
                 </div>
                 <div className="mt-1 text-xs text-[#766B63]">
-                  {overview.total_present} of {overview.total_working_days} working days present
+                  {attendanceDetail?.summary?.present_days ?? overview.total_present} of {attendanceDetail?.summary?.total_working_days ?? overview.total_working_days} working days present
                 </div>
               </div>
 
@@ -245,22 +308,34 @@ export default function StudentPortalPage() {
             </div>
 
             {/* Tab Navigation */}
-            <div className="border-b border-[#E7DED5] flex items-center space-x-4">
+            <div className="border-b border-[#E7DED5] flex items-center space-x-2 md:space-x-4 overflow-x-auto pb-1">
               <button
                 onClick={() => setActiveTab("homework")}
-                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 ${
+                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
                   activeTab === "homework"
                     ? "border-[#6F4E37] text-[#6F4E37]"
                     : "border-transparent text-[#766B63] hover:text-[#29231F]"
                 }`}
               >
                 <BookOpen className="w-4 h-4" />
-                Homework & Assignments ({overview.recent_homework.length})
+                Homework & Tasks ({overview.recent_homework.length})
+              </button>
+
+              <button
+                onClick={() => setActiveTab("attendance")}
+                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
+                  activeTab === "attendance"
+                    ? "border-[#6F4E37] text-[#6F4E37]"
+                    : "border-transparent text-[#766B63] hover:text-[#29231F]"
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                Attendance Calendar
               </button>
 
               <button
                 onClick={() => setActiveTab("timetable")}
-                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 ${
+                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
                   activeTab === "timetable"
                     ? "border-[#6F4E37] text-[#6F4E37]"
                     : "border-transparent text-[#766B63] hover:text-[#29231F]"
@@ -272,7 +347,7 @@ export default function StudentPortalPage() {
 
               <button
                 onClick={() => setActiveTab("exams")}
-                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 ${
+                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
                   activeTab === "exams"
                     ? "border-[#6F4E37] text-[#6F4E37]"
                     : "border-transparent text-[#766B63] hover:text-[#29231F]"
@@ -284,7 +359,7 @@ export default function StudentPortalPage() {
 
               <button
                 onClick={() => setActiveTab("notices")}
-                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 ${
+                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
                   activeTab === "notices"
                     ? "border-[#6F4E37] text-[#6F4E37]"
                     : "border-transparent text-[#766B63] hover:text-[#29231F]"
@@ -296,7 +371,7 @@ export default function StudentPortalPage() {
 
               <button
                 onClick={() => setActiveTab("fees")}
-                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 ${
+                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
                   activeTab === "fees"
                     ? "border-[#6F4E37] text-[#6F4E37]"
                     : "border-transparent text-[#766B63] hover:text-[#29231F]"
@@ -309,6 +384,18 @@ export default function StudentPortalPage() {
                     Due: ₹{overview.pending_fee_balance.toLocaleString("en-IN")}
                   </span>
                 )}
+              </button>
+
+              <button
+                onClick={() => setActiveTab("profile")}
+                className={`pb-3 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
+                  activeTab === "profile"
+                    ? "border-[#6F4E37] text-[#6F4E37]"
+                    : "border-transparent text-[#766B63] hover:text-[#29231F]"
+                }`}
+              >
+                <User className="w-4 h-4" />
+                My Scholar Profile
               </button>
             </div>
 
@@ -359,19 +446,139 @@ export default function StudentPortalPage() {
               </div>
             )}
 
-            {/* TAB 2: TIMETABLE */}
+            {/* TAB 2: ATTENDANCE CALENDAR & HISTORY */}
+            {activeTab === "attendance" && (
+              <div className="space-y-6">
+                {/* Attendance Summary Cards */}
+                {attendanceDetail && (
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div className="bg-white p-4 rounded-xl border border-[#E7DED5] text-center">
+                      <span className="text-xs text-[#766B63]">Working Days</span>
+                      <div className="text-xl font-bold text-[#29231F] mt-1">
+                        {attendanceDetail.total_working_days ?? attendanceDetail.summary?.total_working_days ?? 0}
+                      </div>
+                    </div>
+                    <div className="bg-white p-4 rounded-xl border border-[#E7DED5] text-center">
+                      <span className="text-xs text-[#387A54] font-medium">Present</span>
+                      <div className="text-xl font-bold text-[#387A54] mt-1">
+                        {attendanceDetail.present_days ?? attendanceDetail.summary?.present_days ?? 0}
+                      </div>
+                    </div>
+                    <div className="bg-white p-4 rounded-xl border border-[#E7DED5] text-center">
+                      <span className="text-xs text-[#B54747] font-medium">Absent</span>
+                      <div className="text-xl font-bold text-[#B54747] mt-1">
+                        {attendanceDetail.absent_days ?? attendanceDetail.summary?.absent_days ?? 0}
+                      </div>
+                    </div>
+                    <div className="bg-white p-4 rounded-xl border border-[#E7DED5] text-center">
+                      <span className="text-xs text-[#B7791F] font-medium">Late</span>
+                      <div className="text-xl font-bold text-[#B7791F] mt-1">
+                        {attendanceDetail.late_days ?? attendanceDetail.summary?.late_days ?? 0}
+                      </div>
+                    </div>
+                    <div className="bg-white p-4 rounded-xl border border-[#E7DED5] text-center">
+                      <span className="text-xs text-[#4A3325] font-medium">Excused</span>
+                      <div className="text-xl font-bold text-[#4A3325] mt-1">
+                        {attendanceDetail.excused_days ?? attendanceDetail.summary?.excused_days ?? 0}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Filter and Date-wise Table */}
+                <div className="bg-white rounded-2xl border border-[#E7DED5] p-6 shadow-xs space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h3 className="font-bold text-base text-[#29231F]">
+                        Daily Regularity & Attendance History
+                      </h3>
+                      <p className="text-xs text-[#766B63]">
+                        Verified institutional attendance log for academic session 2026-27.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-[#766B63] font-medium">Filter:</span>
+                      <div className="flex rounded-lg border border-[#E7DED5] p-0.5 bg-[#FAF8F5]">
+                        {["All", "Present", "Absent", "Late", "Excused"].map((st) => (
+                          <button
+                            key={st}
+                            onClick={() => setAttendanceFilter(st)}
+                            className={`px-3 py-1 text-xs font-semibold rounded-md transition-all ${
+                              attendanceFilter === st
+                                ? "bg-white text-[#4A3325] shadow-xs"
+                                : "text-[#766B63] hover:text-[#29231F]"
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-[#FAF8F5] text-[#766B63] border-b border-[#E7DED5]">
+                          <th className="py-2.5 px-3 font-semibold">Date</th>
+                          <th className="py-2.5 px-3 font-semibold">Day</th>
+                          <th className="py-2.5 px-3 font-semibold text-center">Status</th>
+                          <th className="py-2.5 px-3 font-semibold">Verification / Recorded By</th>
+                          <th className="py-2.5 px-3 font-semibold">Remarks</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E7DED5]">
+                        {filteredAttendance.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="py-8 text-center text-[#766B63]">
+                              No attendance records found matching this status filter.
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredAttendance.map((rec) => {
+                            const dateObj = new Date(rec.date);
+                            const dayName = isNaN(dateObj.getTime())
+                              ? "—"
+                              : dateObj.toLocaleDateString("en-IN", { weekday: "short" });
+
+                            let badgeStyle = "bg-[#387A54]/10 text-[#387A54]";
+                            if (rec.status.toLowerCase() === "absent") badgeStyle = "bg-[#B54747]/10 text-[#B54747]";
+                            if (rec.status.toLowerCase() === "late") badgeStyle = "bg-[#B7791F]/10 text-[#B7791F]";
+                            if (rec.status.toLowerCase() === "excused") badgeStyle = "bg-[#4A3325]/10 text-[#4A3325]";
+
+                            return (
+                              <tr key={rec.id} className="hover:bg-[#FAF8F5]/60">
+                                <td className="py-2.5 px-3 font-bold text-[#29231F]">{rec.date}</td>
+                                <td className="py-2.5 px-3 text-[#766B63]">{dayName}</td>
+                                <td className="py-2.5 px-3 text-center">
+                                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badgeStyle}`}>
+                                    {rec.status}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-3 text-[#766B63]">{rec.recorded_by_name || "Faculty In-Charge"}</td>
+                                <td className="py-2.5 px-3 text-[#766B63] italic">{rec.remarks || "—"}</td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: TIMETABLE */}
             {activeTab === "timetable" && (
               <div className="bg-white rounded-xl border border-[#E7DED5] p-5 shadow-xs overflow-x-auto">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-bold text-base text-[#29231F]">
                     Weekly Schedule Matrix ({overview.student.class_name} - {overview.student.section_name || "A"})
                   </h3>
-                  <Link
-                    href="/timetable"
-                    className="text-xs text-[#6F4E37] font-semibold hover:underline"
-                  >
-                    View Master Timetable →
-                  </Link>
+                  <span className="text-xs text-[#766B63]">
+                    Official Published Class Timetable
+                  </span>
                 </div>
 
                 {timetable ? (
@@ -423,7 +630,7 @@ export default function StudentPortalPage() {
               </div>
             )}
 
-            {/* TAB 3: EXAMINATIONS */}
+            {/* TAB 4: EXAMINATIONS & PUBLISHED RESULTS */}
             {activeTab === "exams" && (
               <div className="space-y-6">
                 <div className="bg-white rounded-xl border border-[#E7DED5] p-5 shadow-xs">
@@ -456,56 +663,74 @@ export default function StudentPortalPage() {
                   </div>
                 </div>
 
-                {/* Published Report Cards */}
+                {/* Published Report Cards with PDF Download */}
                 <div className="bg-white rounded-xl border border-[#E7DED5] p-5 shadow-xs">
                   <h3 className="font-bold text-base text-[#29231F] mb-3">
                     Published Performance Cards
                   </h3>
                   <div className="space-y-3">
-                    {overview.published_report_cards.map((rc) => (
-                      <div
-                        key={rc.id}
-                        className="p-4 rounded-xl border border-[#E7DED5] bg-[#FAF8F5] flex items-center justify-between"
-                      >
-                        <div>
-                          <span className="font-bold text-sm text-[#29231F]">{rc.exam_name}</span>
-                          <div className="text-xs text-[#766B63] mt-0.5">
-                            Grade: <strong className="text-[#387A54]">{rc.overall_grade}</strong> • Marks: <strong>{rc.total_marks_obtained}/{rc.total_max_marks} ({rc.percentage}%)</strong>
+                    {overview.published_report_cards.length === 0 ? (
+                      <div className="p-8 text-center text-[#766B63] text-xs">
+                        No published performance cards found yet. Results are displayed only after official approval.
+                      </div>
+                    ) : (
+                      overview.published_report_cards.map((rc) => (
+                        <div
+                          key={rc.id}
+                          className="p-4 rounded-xl border border-[#E7DED5] bg-[#FAF8F5] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        >
+                          <div>
+                            <span className="font-bold text-sm text-[#29231F]">{rc.exam_name}</span>
+                            <div className="text-xs text-[#766B63] mt-0.5">
+                              Grade: <strong className="text-[#387A54]">{rc.overall_grade}</strong> • Marks: <strong>{rc.total_marks_obtained}/{rc.total_max_marks} ({rc.percentage}%)</strong>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <a
+                              href={`http://127.0.0.1:8000/api/v1/report-cards/${rc.id}/pdf`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#6F4E37] text-white hover:bg-[#4A3325] transition-colors flex items-center gap-1.5 shadow-xs"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              Download Official PDF
+                            </a>
                           </div>
                         </div>
-                        <Link
-                          href="/examinations"
-                          className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#6F4E37] text-white hover:bg-[#4A3325] transition-colors"
-                        >
-                          View Report Card
-                        </Link>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
             )}
 
-            {/* TAB 4: NOTICES */}
+            {/* TAB 5: NOTICES */}
             {activeTab === "notices" && (
               <div className="space-y-4">
-                {overview.recent_announcements.map((ann) => (
-                  <div key={ann.id} className="bg-white rounded-xl border border-[#E7DED5] p-5 shadow-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E8DCCF] text-[#4A3325]">
-                        {ann.category}
-                      </span>
-                      <span className="text-xs text-[#766B63]">{ann.published_date}</span>
-                    </div>
-                    <h4 className="font-bold text-base text-[#29231F] mt-2">{ann.title}</h4>
-                    <p className="text-sm text-[#766B63] mt-1 leading-relaxed whitespace-pre-line">
-                      {ann.content}
-                    </p>
+                {overview.recent_announcements.length === 0 ? (
+                  <div className="p-8 text-center bg-white rounded-xl border border-[#E7DED5] text-[#766B63] text-xs">
+                    No active student announcements.
                   </div>
-                ))}
+                ) : (
+                  overview.recent_announcements.map((ann) => (
+                    <div key={ann.id} className="bg-white rounded-xl border border-[#E7DED5] p-5 shadow-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E8DCCF] text-[#4A3325]">
+                          {ann.category}
+                        </span>
+                        <span className="text-xs text-[#766B63]">{ann.published_date}</span>
+                      </div>
+                      <h4 className="font-bold text-base text-[#29231F] mt-2">{ann.title}</h4>
+                      <p className="text-sm text-[#766B63] mt-1 leading-relaxed whitespace-pre-line">
+                        {ann.content}
+                      </p>
+                    </div>
+                  ))
+                )}
               </div>
             )}
-            {/* TAB 5: FEES & INVOICES */}
+
+            {/* TAB 6: FEES & INVOICES */}
             {activeTab === "fees" && (
               <div className="space-y-6">
                 {/* Fee Summary */}
@@ -660,6 +885,196 @@ export default function StudentPortalPage() {
                       </tbody>
                     </table>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 7: SCHOLAR PROFILE */}
+            {activeTab === "profile" && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-2xl border border-[#E7DED5] p-6 shadow-xs space-y-6">
+                  <div className="flex items-center justify-between border-b border-[#E7DED5] pb-4">
+                    <div>
+                      <h2 className="text-base font-bold text-[#29231F]">
+                        Authorized Scholar Credentials
+                      </h2>
+                      <p className="text-xs text-[#766B63]">
+                        Institutional enrollment records, contact parameters, and guardian links.
+                      </p>
+                    </div>
+
+                    {!editProfileMode ? (
+                      <button
+                        onClick={() => setEditProfileMode(true)}
+                        className="px-4 py-1.5 bg-[#FAF8F5] hover:bg-[#E8DCCF]/50 border border-[#E7DED5] text-[#4A3325] text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        Edit Contact Details
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setEditProfileMode(false)}
+                        className="px-4 py-1.5 bg-[#FAF8F5] hover:bg-[#E8DCCF]/50 text-[#766B63] text-xs font-bold rounded-xl transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+
+                  {!editProfileMode ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+                      <div className="space-y-4">
+                        <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] space-y-2">
+                          <h4 className="font-bold text-[#4A3325] text-sm flex items-center gap-2">
+                            <GraduationCap className="w-4 h-4 text-[#6F4E37]" />
+                            Academic & Admission Records
+                          </h4>
+                          <div className="grid grid-cols-2 gap-2 pt-2">
+                            <div>
+                              <span className="text-[#766B63] block">Admission Number</span>
+                              <strong className="text-[#29231F] font-mono">{studentProfile?.admission_number || overview.student.student_id}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[#766B63] block">Roll Number</span>
+                              <strong className="text-[#29231F]">{studentProfile?.roll_number || overview.student.roll_number || "—"}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[#766B63] block">Current Class</span>
+                              <strong className="text-[#29231F]">{studentProfile?.class_name || overview.student.class_name} - {studentProfile?.section_name || overview.student.section_name}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[#766B63] block">Academic Session</span>
+                              <strong className="text-[#29231F]">{studentProfile?.academic_year || "2026-2027"}</strong>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] space-y-2">
+                          <h4 className="font-bold text-[#4A3325] text-sm flex items-center gap-2">
+                            <User className="w-4 h-4 text-[#6F4E37]" />
+                            Personal Attributes
+                          </h4>
+                          <div className="grid grid-cols-2 gap-2 pt-2">
+                            <div>
+                              <span className="text-[#766B63] block">Date of Birth</span>
+                              <strong className="text-[#29231F]">{studentProfile?.dob || (studentProfile as any)?.date_of_birth || "2010-05-15"}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[#766B63] block">Gender</span>
+                              <strong className="text-[#29231F]">{studentProfile?.gender || "Male"}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[#766B63] block">Blood Group</span>
+                              <strong className="text-[#29231F]">{studentProfile?.blood_group || "B+"}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[#766B63] block">Residential Address</span>
+                              <strong className="text-[#29231F]">{studentProfile?.address || "Sector 14 Dwarka, New Delhi"}</strong>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] space-y-2">
+                          <h4 className="font-bold text-[#4A3325] text-sm flex items-center gap-2">
+                            <ShieldCheck className="w-4 h-4 text-[#387A54]" />
+                            Guardian & Emergency Contact
+                          </h4>
+                          <div className="space-y-2 pt-2">
+                            <div>
+                              <span className="text-[#766B63] block">Primary Guardian</span>
+                              <strong className="text-[#29231F]">{studentProfile?.guardian_name || studentProfile?.guardians?.[0]?.name || "Rajesh Gupta (Father)"}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[#766B63] block">Guardian Phone</span>
+                              <strong className="text-[#29231F]">{studentProfile?.guardian_phone || studentProfile?.guardians?.[0]?.phone || "+91 9876543210"}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[#766B63] block">Guardian Email</span>
+                              <strong className="text-[#29231F]">{studentProfile?.guardian_email || studentProfile?.guardians?.[0]?.email || "rajesh.gupta@example.com"}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[#766B63] block">Emergency Contact</span>
+                              <strong className="text-[#29231F]">{studentProfile?.emergency_contact || "—"}</strong>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] space-y-2">
+                          <h4 className="font-bold text-[#4A3325] text-sm flex items-center gap-2">
+                            <Building className="w-4 h-4 text-[#6F4E37]" />
+                            Institutional Registration
+                          </h4>
+                          <div className="pt-1 text-[#766B63]">
+                            Affiliation: <strong className="text-[#29231F]">CBSE Reg No: 2730123</strong>
+                            <div className="text-[11px] mt-1 text-[#387A54] font-semibold">
+                              ✓ Enrolled in Full Compliance with RTE & School Directives
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSaveProfile} className="max-w-md space-y-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#766B63] uppercase mb-1">
+                          Personal / Student Contact Phone
+                        </label>
+                        <input
+                          type="text"
+                          value={editPhone}
+                          onChange={(e) => setEditPhone(e.target.value)}
+                          placeholder="e.g. 9876543210"
+                          className="w-full px-3 py-2 rounded-xl border border-[#E7DED5] text-xs font-medium text-[#29231F] focus:outline-none focus:border-[#6F4E37]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[#766B63] uppercase mb-1">
+                          Emergency Contact Number
+                        </label>
+                        <input
+                          type="text"
+                          value={editEmergency}
+                          onChange={(e) => setEditEmergency(e.target.value)}
+                          placeholder="e.g. 9811223344"
+                          className="w-full px-3 py-2 rounded-xl border border-[#E7DED5] text-xs font-medium text-[#29231F] focus:outline-none focus:border-[#6F4E37]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[#766B63] uppercase mb-1">
+                          Residential Address Notes
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={editAddress}
+                          onChange={(e) => setEditAddress(e.target.value)}
+                          placeholder="Address details..."
+                          className="w-full px-3 py-2 rounded-xl border border-[#E7DED5] text-xs font-medium text-[#29231F] focus:outline-none focus:border-[#6F4E37]"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-2">
+                        <button
+                          type="submit"
+                          disabled={savingProfile}
+                          className="px-5 py-2 bg-[#6F4E37] hover:bg-[#5C3F2B] text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5"
+                        >
+                          {savingProfile && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                          Save Contact Details
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditProfileMode(false)}
+                          className="px-4 py-2 bg-[#FAF8F5] text-[#766B63] text-xs font-bold rounded-xl hover:bg-[#E8DCCF]/50 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
               </div>
             )}
