@@ -73,6 +73,10 @@ from app.models.inventory import (
     InventoryStockMovement,
     AssetAssignment
 )
+from app.models.report import (
+    ReportLog,
+    ScheduledReport
+)
 
 __all__ = [
     "Base",
@@ -155,5 +159,7 @@ __all__ = [
     "PurchaseOrderItem",
     "InventoryStockMovement",
     "AssetAssignment",
+    "ReportLog",
+    "ScheduledReport",
 ]
 

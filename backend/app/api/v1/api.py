@@ -29,6 +29,7 @@ from app.api.v1.endpoints import (
     library,
     hostel,
     inventory,
+    reports,
 )
 
 api_router = APIRouter()
@@ -97,5 +98,10 @@ api_router.include_router(transport.router, prefix="/transport", tags=["Transpor
 api_router.include_router(library.router, prefix="/library", tags=["Library Management"])
 api_router.include_router(hostel.router, prefix="/hostel", tags=["Hostel Management"])
 api_router.include_router(inventory.router, prefix="/inventory", tags=["Inventory & Assets Management"])
+
+# Phase 9 Endpoints — Advanced Analytics, Reports & Data Exports
+api_router.include_router(reports.router, prefix="/reports", tags=["Analytics & Reports"])
+api_router.include_router(reports.router, prefix="/analytics", tags=["Analytics & Reports (Alias)"])
+
 
 

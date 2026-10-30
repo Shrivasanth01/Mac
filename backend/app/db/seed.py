@@ -44,6 +44,7 @@ from app.models.transport import Vehicle, Driver, Attendant, TransportRoute, Tra
 from app.models.library import Book, BookCopy, BookIssue, BookReservation, LibrarySetting
 from app.models.hostel import Hostel, HostelRoom, HostelBed, HostelAllocation, HostelAttendance, HostelOuting
 from app.models.inventory import Supplier, InventoryItem, PurchaseOrder, PurchaseOrderItem, InventoryStockMovement, AssetAssignment
+from app.models.report import ReportLog, ScheduledReport
 
 # 17 Official User Roles
 SYSTEM_ROLES = [
@@ -1630,6 +1631,60 @@ def seed_phase8_data(db: Session, school: School, aarav_stu: Optional[Student]):
             )
             db.add(mv)
             db.flush()
+
+    # Phase 9: Scheduled Reports & Sample Report Audit Logs
+    sched_reports = [
+        ("Weekly Executive Management Summary", "executive", "Weekly", "PDF", "principal"),
+        ("Monthly Fee Collection & Defaulter Audit", "finance", "Monthly", "XLSX", "accountant"),
+        ("Class Attendance & Absenteeism Monitor", "attendance", "Daily", "CSV", "teacher"),
+        ("Term Academic Performance & Grade Distribution", "academics", "Monthly", "PDF", "school_admin"),
+        ("Transport Fleet & Bus Route Occupancy", "transport", "Weekly", "XLSX", "transport_manager"),
+    ]
+    for s_title, s_type, s_freq, s_fmt, s_role in sched_reports:
+        sr = db.query(ScheduledReport).filter(ScheduledReport.school_id == school.id, ScheduledReport.title == s_title).first()
+        if not sr:
+            sr = ScheduledReport(
+                school_id=school.id,
+                title=s_title,
+                report_type=s_type,
+                frequency=s_freq,
+                export_format=s_fmt,
+                recipient_role=s_role,
+                recipient_emails=f"{s_role}@mmschool.edu",
+                is_active=True,
+                created_by_id=admin_user.id if 'admin_user' in locals() else None
+            )
+            db.add(sr)
+            db.flush()
+
+    if db.query(ReportLog).filter(ReportLog.school_id == school.id).count() == 0:
+        db.add(ReportLog(
+            school_id=school.id,
+            report_type="students",
+            title="Enrolled Students Comprehensive Register",
+            export_format="XLSX",
+            parameters="status=Active",
+            record_count=120,
+            file_name="students_register_sample.xlsx",
+            generated_by_id=admin_user.id if 'admin_user' in locals() else None,
+            generated_by_name="System Administrator",
+            execution_time_ms=145
+        ))
+        db.add(ReportLog(
+            school_id=school.id,
+            report_type="finance",
+            title="Fee Collection & Payments Audit Register",
+            export_format="PDF",
+            parameters="academic_year=2026-2027",
+            record_count=85,
+            file_name="fee_collection_audit_sample.pdf",
+            generated_by_id=admin_user.id if 'admin_user' in locals() else None,
+            generated_by_name="System Administrator",
+            execution_time_ms=210
+        ))
+        db.flush()
+
+    db.commit()
 
 
 

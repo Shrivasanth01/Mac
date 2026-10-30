@@ -19,7 +19,8 @@ import {
   ShieldAlert,
   Activity,
   Calendar,
-  RefreshCw
+  RefreshCw,
+  BarChart3,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -103,6 +104,13 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => router.push("/reports")}
+              className="px-3 py-1.5 text-xs font-semibold bg-[#4E342E] hover:bg-[#3E2723] text-white rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs"
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>Full Analytics Hub</span>
+            </button>
             <button
               onClick={fetchStats}
               disabled={loading}

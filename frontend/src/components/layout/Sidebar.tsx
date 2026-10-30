@@ -31,6 +31,7 @@ import {
   Bell,
   Building2,
   Boxes,
+  BarChart3,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -96,6 +97,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         group: "Overview",
         items: [
           { name: "Executive Dashboard", href: "/dashboard", icon: LayoutDashboard },
+          { name: "Reports & Analytics", href: "/reports", icon: BarChart3 },
           { name: "Audit Trail", href: "/audit", icon: History },
         ],
       },

@@ -3922,6 +3922,366 @@ export const inventoryApi = {
     }),
 };
 
+// =============================================================================
+// PHASE 9: ADVANCED ANALYTICS, REPORTS & DATA EXPORTS
+// =============================================================================
+
+export interface ChartPointData {
+  name: string;
+  value: number;
+  secondary_value?: number;
+  label?: string;
+}
+
+export interface ExecutiveAnalytics {
+  school_id: number;
+  school_name: string;
+  academic_year: string;
+  generated_at: string;
+  students: {
+    total_enrolled: number;
+    active_students: number;
+    inactive_students: number;
+    newly_admitted_count: number;
+    by_class: ChartPointData[];
+    by_gender: ChartPointData[];
+    admission_funnel: ChartPointData[];
+  };
+  staff: {
+    total_teachers: number;
+    total_staff: number;
+    active_staff: number;
+    teacher_to_student_ratio: string;
+    staff_attendance_pct: number;
+  };
+  attendance: {
+    today_present: number;
+    today_absent: number;
+    today_late: number;
+    today_attendance_pct: number;
+    staff_attendance_pct: number;
+    class_wise_attendance: ChartPointData[];
+    monthly_trend: ChartPointData[];
+  };
+  finance: {
+    currency_symbol: string;
+    total_fees_assigned: number;
+    total_invoices_generated: number;
+    total_amount_collected: number;
+    total_outstanding_balance: number;
+    overdue_invoices_count: number;
+    collection_percentage: number;
+    category_breakdown: ChartPointData[];
+    monthly_collection_trend: ChartPointData[];
+    payment_method_breakdown: ChartPointData[];
+  };
+  academics: {
+    overall_pass_percentage: number;
+    average_score_pct: number;
+    total_marks_recorded: number;
+    grade_distribution: ChartPointData[];
+    class_wise_average: ChartPointData[];
+    subject_wise_performance: ChartPointData[];
+    students_requiring_attention_count: number;
+  };
+  modules: {
+    total_vehicles: number;
+    active_vehicles: number;
+    total_routes: number;
+    transport_allocated_students: number;
+    transport_total_capacity: number;
+    transport_occupancy_rate: number;
+    total_books: number;
+    total_copies: number;
+    issued_books: number;
+    overdue_books: number;
+    library_fines_pending: number;
+    total_hostels: number;
+    total_hostel_rooms: number;
+    total_beds: number;
+    occupied_beds: number;
+    available_beds: number;
+    hostel_occupancy_rate: number;
+    active_outings: number;
+    total_inventory_items: number;
+    total_stock_units: number;
+    total_inventory_valuation: number;
+    low_stock_items_count: number;
+    open_purchase_orders: number;
+    assigned_assets_count: number;
+  };
+}
+
+export interface Student360Analytics {
+  student_id: number;
+  student_name: string;
+  admission_number: string;
+  class_name?: string;
+  section_name?: string;
+  gender?: string;
+  emergency_contact?: string;
+  attendance_percentage: number;
+  total_working_days: number;
+  present_days: number;
+  absent_days: number;
+  late_days: number;
+  attendance_monthly_history: ChartPointData[];
+  overall_percentage: number;
+  total_exams_taken: number;
+  exam_gpa_trend: ChartPointData[];
+  recent_grades: {
+    examination: string;
+    subject: string;
+    score: number;
+    max_marks: number;
+    percentage: number;
+    grade: string;
+  }[];
+  financial_summary?: {
+    total_invoiced: number;
+    total_paid: number;
+    total_due: number;
+    status: string;
+    invoice_count: number;
+  };
+  homework_assigned: number;
+  homework_submitted: number;
+  homework_submission_rate: number;
+  transport_info?: {
+    has_transport: boolean;
+    route_name?: string;
+    status?: string;
+  };
+  hostel_info?: {
+    has_hostel: boolean;
+    hostel_name?: string;
+    room_number?: string;
+    bed_number?: string;
+    outings_count?: number;
+  };
+  library_info?: {
+    active_borrowed_count: number;
+    overdue_count: number;
+  };
+}
+
+export interface AcademicReportData {
+  title: string;
+  generated_at: string;
+  academic_year: string;
+  total_students_evaluated: number;
+  pass_percentage: number;
+  overall_average: number;
+  grade_distribution: Record<string, number>;
+  class_summaries: {
+    class_id: number;
+    class_name: string;
+    total_students: number;
+    average_percentage: number;
+    pass_percentage: number;
+  }[];
+  subject_summaries: {
+    subject_id: number;
+    subject_name: string;
+    subject_code: string;
+    average_score: number;
+    pass_percentage: number;
+    highest_score: number;
+  }[];
+  top_performers: {
+    rank: number;
+    student_id: number;
+    student_name: string;
+    admission_number: string;
+    class_name: string;
+    percentage: number;
+    grade: string;
+  }[];
+  students_requiring_attention: {
+    student_id: number;
+    student_name: string;
+    admission_number: string;
+    class_name: string;
+    percentage: number;
+    grade: string;
+  }[];
+}
+
+export interface AttendanceReportData {
+  title: string;
+  generated_at: string;
+  start_date: string;
+  end_date: string;
+  overall_attendance_pct: number;
+  total_present_count: number;
+  total_absent_count: number;
+  total_late_count: number;
+  class_attendance_summary: {
+    class_id: number;
+    class_name: string;
+    total_records: number;
+    present_count: number;
+    absent_count: number;
+    attendance_percentage: number;
+  }[];
+  chronic_absentees: {
+    student_id: number;
+    student_name: string;
+    admission_number: string;
+    class_name: string;
+    total_working_days: number;
+    absent_days: number;
+    attendance_percentage: number;
+  }[];
+}
+
+export interface FinancialReportData {
+  title: string;
+  generated_at: string;
+  currency_symbol: string;
+  total_assigned: number;
+  total_collected: number;
+  total_outstanding: number;
+  collection_rate_pct: number;
+  total_refunded: number;
+  category_collections: {
+    category: string;
+    assigned_amount: number;
+    collected_amount: number;
+    outstanding_amount: number;
+    collection_percentage: number;
+  }[];
+  payment_methods: {
+    method: string;
+    transaction_count: number;
+    total_amount: number;
+    share_percentage: number;
+  }[];
+  class_wise_collections: {
+    class_id: number;
+    class_name: string;
+    total_invoiced: number;
+    total_collected: number;
+    outstanding: number;
+    collection_percentage: number;
+  }[];
+  overdue_invoices_aging: {
+    bucket: string;
+    invoice_count: number;
+    total_amount: number;
+  }[];
+}
+
+export interface ReportLogItem {
+  id: number;
+  school_id: number;
+  report_type: string;
+  title: string;
+  export_format: string;
+  parameters?: string;
+  record_count: number;
+  file_name?: string;
+  execution_time_ms: number;
+  generated_by_id?: number;
+  generated_by_name?: string;
+  created_at: string;
+}
+
+export interface ScheduledReportItem {
+  id: number;
+  school_id: number;
+  title: string;
+  report_type: string;
+  frequency: string;
+  export_format: string;
+  recipient_role?: string;
+  recipient_emails?: string;
+  filters?: string;
+  is_active: boolean;
+  last_run_at?: string;
+  next_run_at?: string;
+  created_at: string;
+}
+
+export const reportsApi = {
+  getExecutiveAnalytics: () => fetchAPI<ExecutiveAnalytics>("/reports/executive"),
+  getStudent360: (studentId: number) => fetchAPI<Student360Analytics>(`/reports/student/${studentId}`),
+  getAcademicReport: (params?: { class_id?: number; exam_id?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    if (params?.exam_id) q.append("exam_id", params.exam_id.toString());
+    const qs = q.toString();
+    return fetchAPI<AcademicReportData>(`/reports/academic${qs ? `?${qs}` : ""}`);
+  },
+  getAttendanceReport: (params?: { start_date?: string; end_date?: string; class_id?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.start_date) q.append("start_date", params.start_date);
+    if (params?.end_date) q.append("end_date", params.end_date);
+    if (params?.class_id) q.append("class_id", params.class_id.toString());
+    const qs = q.toString();
+    return fetchAPI<AttendanceReportData>(`/reports/attendance${qs ? `?${qs}` : ""}`);
+  },
+  getFinancialReport: (params?: { start_date?: string; end_date?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.start_date) q.append("start_date", params.start_date);
+    if (params?.end_date) q.append("end_date", params.end_date);
+    const qs = q.toString();
+    return fetchAPI<FinancialReportData>(`/reports/finance${qs ? `?${qs}` : ""}`);
+  },
+  getModulesSummary: () => fetchAPI<{ school_id: number; generated_at: string; modules: ExecutiveAnalytics["modules"] }>("/reports/modules"),
+  getHistory: (limit: number = 50) => fetchAPI<ReportLogItem[]>(`/reports/history?limit=${limit}`),
+  getScheduledReports: () => fetchAPI<ScheduledReportItem[]>("/reports/scheduled"),
+  createScheduledReport: (data: Partial<ScheduledReportItem>) =>
+    fetchAPI<ScheduledReportItem>("/reports/scheduled", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  toggleScheduledReport: (id: number) =>
+    fetchAPI<ScheduledReportItem>(`/reports/scheduled/${id}/toggle`, {
+      method: "PATCH",
+    }),
+  deleteScheduledReport: (id: number) =>
+    fetchAPI<void>(`/reports/scheduled/${id}`, {
+      method: "DELETE",
+    }),
+  triggerDownload: async (reportType: string, format: string = "xlsx", filters?: { class_id?: number; start_date?: string; end_date?: string }) => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    const q = new URLSearchParams();
+    q.append("report_type", reportType);
+    q.append("format", format);
+    if (filters?.class_id) q.append("class_id", filters.class_id.toString());
+    if (filters?.start_date) q.append("start_date", filters.start_date);
+    if (filters?.end_date) q.append("end_date", filters.end_date);
+
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+    const res = await fetch(`${baseUrl}/reports/export?${q.toString()}`, {
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+    if (!res.ok) throw new Error("Export download failed");
+    
+    // Extract filename from Content-Disposition header if available
+    let filename = `${reportType}_report.${format === "excel" ? "xlsx" : format}`;
+    const disposition = res.headers.get("content-disposition");
+    if (disposition && disposition.includes("filename=")) {
+      const match = disposition.match(/filename="?([^"]+)"?/);
+      if (match && match[1]) filename = match[1];
+    }
+
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+};
+
+
 
 
 
