@@ -1,5 +1,5 @@
 from pydantic_settings import BaseSettings
-from typing import List, Union
+from typing import List, Union, Optional
 from pydantic import AnyHttpUrl, field_validator
 import os
 
@@ -11,14 +11,41 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
     
+    # Environment mode: development, staging, production, testing
+    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
+    
+    # Security & JWT configuration
     SECRET_KEY: str = os.getenv("SECRET_KEY", "super-secret-jwt-key-school-erp-2026-production-ready")
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))  # Default 24 hours
+    PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 30  # 30-minute expiry for reset tokens
     
-    # Database: defaults to SQLite for immediate local zero-dependency run, seamless with PostgreSQL in prod
+    # Password Complexity Policy
+    PASSWORD_MIN_LENGTH: int = 8
+    PASSWORD_REQUIRE_UPPERCASE: bool = True
+    PASSWORD_REQUIRE_LOWERCASE: bool = True
+    PASSWORD_REQUIRE_DIGIT: bool = True
+    PASSWORD_REQUIRE_SPECIAL: bool = True
+    
+    # Rate Limiting & Brute Force Defense
+    RATE_LIMIT_LOGIN_MAX_ATTEMPTS: int = 5
+    RATE_LIMIT_LOGIN_WINDOW_SECONDS: int = 60
+    RATE_LIMIT_LOCKOUT_SECONDS: int = 900  # 15 minutes lockout
+    RATE_LIMIT_LOGIN_LOCKOUT_SECONDS: int = 900
+    
+    # HTTP Security & Payload Limits
+    MAX_REQUEST_SIZE_BYTES: int = 15 * 1024 * 1024  # 15 MB
+    
+    # Database configuration (Dual Database Support: SQLite for dev, PostgreSQL for production)
     DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{DEFAULT_DB_PATH}")
+    POSTGRES_POOL_SIZE: int = int(os.getenv("POSTGRES_POOL_SIZE", "20"))
+    POSTGRES_MAX_OVERFLOW: int = int(os.getenv("POSTGRES_MAX_OVERFLOW", "10"))
     
-    # CORS
+    # Automated Backup Settings
+    BACKUP_DIR: str = os.getenv("BACKUP_DIR", os.path.join(BASE_DIR, "backups"))
+    BACKUP_RETENTION_DAYS: int = int(os.getenv("BACKUP_RETENTION_DAYS", "14"))
+    
+    # CORS Origins (Configurable per environment)
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
@@ -28,7 +55,7 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8000"
     ]
     
-    UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "./uploads")
+    UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", os.path.join(BASE_DIR, "uploads"))
     
     # Email / SMTP Configuration (Phase 7)
     SMTP_HOST: str = os.getenv("SMTP_HOST", "localhost")
@@ -51,9 +78,28 @@ class Settings(BaseSettings):
     VAPID_PRIVATE_KEY: Union[str, None] = os.getenv("VAPID_PRIVATE_KEY", None)
     VAPID_CLAIMS_SUB: str = os.getenv("VAPID_CLAIMS_SUB", "mailto:admin@school.edu.in")
     
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def validate_production_secret(cls, v: str, info) -> str:
+        # In production mode, reject insecure default key or keys under 32 chars
+        env = os.getenv("ENVIRONMENT", "development").lower()
+        if env == "production":
+            if v == "super-secret-jwt-key-school-erp-2026-production-ready" or len(v) < 32:
+                raise ValueError("CRITICAL SECURITY ERROR: Strong SECRET_KEY (min 32 characters) must be configured in production environment!")
+        return v
+    
     model_config = {
         "case_sensitive": True,
-        "env_file": ".env"
+        "env_file": ".env",
+        "extra": "ignore"
     }
+
+    @property
+    def is_postgres(self) -> bool:
+        return self.DATABASE_URL.startswith("postgresql")
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.DATABASE_URL.startswith("sqlite")
 
 settings = Settings()

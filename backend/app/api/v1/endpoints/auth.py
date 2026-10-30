@@ -2,11 +2,25 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from datetime import datetime
 from app.core.database import get_db
-from app.core.security import verify_password, get_password_hash, create_access_token
+from app.core.security import (
+    verify_password,
+    get_password_hash,
+    create_access_token,
+    validate_password_strength,
+    create_password_reset_token,
+    verify_password_reset_token
+)
 from app.core.config import settings
 from app.core.permissions import get_current_active_user, get_user_role_slugs, get_user_permission_slugs
+from app.core.rate_limiter import rate_limiter
 from app.models.user import User
-from app.schemas.auth import LoginRequest, Token, ChangePasswordRequest
+from app.schemas.auth import (
+    LoginRequest,
+    Token,
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
+    ResetPasswordRequest
+)
 from app.schemas.user import UserOut, RoleSummary
 from app.services.audit_service import log_activity
 
@@ -18,24 +32,49 @@ def login(
     request: Request,
     db: Session = Depends(get_db)
 ):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    user_agent = request.headers.get("user-agent")
+
+    # 1. Enforce brute-force lockout defense
+    is_locked, retry_after = rate_limiter.is_locked_out(client_ip)
+    if is_locked:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many failed login attempts. Please try again after {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)}
+        )
+
     query = req.username_or_email.strip()
     user = db.query(User).filter(
         ((User.username == query) | (User.email == query)),
         User.is_deleted == False
     ).first()
-    
-    client_ip = request.client.host if request.client else None
-    user_agent = request.headers.get("user-agent")
 
     if not user or not verify_password(req.password, user.hashed_password):
+        # Record failed attempt and check if threshold reached
+        locked_out, retry_sec = rate_limiter.record_failed_attempt(
+            identifier=client_ip,
+            max_failures=settings.RATE_LIMIT_LOGIN_MAX_ATTEMPTS,
+            window_seconds=settings.RATE_LIMIT_LOGIN_WINDOW_SECONDS,
+            lockout_seconds=settings.RATE_LIMIT_LOGIN_LOCKOUT_SECONDS
+        )
+
         log_activity(
             db=db,
             action="AUTH_LOGIN_FAILED",
             school_id=user.school_id if user else None,
-            details={"attempted_identifier": query},
+            details={"attempted_identifier": query, "locked_out": locked_out},
             ip_address=client_ip,
             user_agent=user_agent
         )
+
+        if locked_out:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Too many failed attempts. Temporary lockout activated. Try again in {retry_sec} seconds.",
+                headers={"Retry-After": str(retry_sec)}
+            )
+
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
@@ -47,7 +86,10 @@ def login(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is inactive. Please contact administration."
         )
-        
+
+    # Authentication succeeded: reset rate limit tracking for client IP
+    rate_limiter.clear(client_ip)
+
     # Update last login
     user.last_login_at = datetime.utcnow()
     db.commit()
@@ -122,10 +164,12 @@ def change_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Current password verification failed"
         )
-    if len(req.new_password) < 6:
+    
+    is_valid, err_msg = validate_password_strength(req.new_password)
+    if not is_valid:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="New password must be at least 6 characters"
+            detail=err_msg
         )
     
     current_user.hashed_password = get_password_hash(req.new_password)
@@ -138,6 +182,78 @@ def change_password(
     )
     
     return {"message": "Password changed successfully"}
+
+
+@router.post("/forgot-password")
+def forgot_password(
+    req: ForgotPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    query = req.username_or_email.strip()
+    user = db.query(User).filter(
+        ((User.username == query) | (User.email == query)),
+        User.is_deleted == False
+    ).first()
+    
+    reset_token = None
+    if user and user.is_active:
+        reset_token = create_password_reset_token(user.id)
+        log_activity(
+            db=db,
+            user=user,
+            action="AUTH_FORGOT_PASSWORD_REQUESTED",
+            ip_address=request.client.host if request.client else None
+        )
+    
+    # Generic safe response prevents account enumeration
+    response = {
+        "message": "If an active institutional account matches the provided identifier, password reset instructions have been dispatched."
+    }
+    # Return reset_token in dev/test environment for easy integration and test suites
+    if settings.ENVIRONMENT != "production" and reset_token:
+        response["dev_reset_token"] = reset_token
+    return response
+
+
+@router.post("/reset-password")
+def reset_password(
+    req: ResetPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    user_id = verify_password_reset_token(req.token)
+    if not user_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid, expired or tampered password reset token"
+        )
+        
+    is_valid, err_msg = validate_password_strength(req.new_password)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=err_msg
+        )
+        
+    user = db.query(User).filter(User.id == user_id, User.is_deleted == False).first()
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Account not found or inactive"
+        )
+        
+    user.hashed_password = get_password_hash(req.new_password)
+    db.commit()
+    
+    log_activity(
+        db=db,
+        user=user,
+        action="AUTH_PASSWORD_RESET_COMPLETED",
+        ip_address=request.client.host if request.client else None
+    )
+    
+    return {"message": "Password has been successfully reset. You may now log in with your new credentials."}
 
 
 @router.post("/logout")
