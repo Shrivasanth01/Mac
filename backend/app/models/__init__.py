@@ -40,6 +40,39 @@ from app.models.finance import (
     Expense
 )
 from app.models.communication import Announcement, Notification, Homework, HomeworkSubmission, SchoolMessage
+from app.models.transport import (
+    Vehicle,
+    Driver,
+    Attendant,
+    TransportRoute,
+    TransportStop,
+    StudentTransportAllocation,
+    TransportAttendance,
+    VehicleLocation
+)
+from app.models.library import (
+    Book,
+    BookCopy,
+    BookIssue,
+    BookReservation,
+    LibrarySetting
+)
+from app.models.hostel import (
+    Hostel,
+    HostelRoom,
+    HostelBed,
+    HostelAllocation,
+    HostelAttendance,
+    HostelOuting
+)
+from app.models.inventory import (
+    Supplier,
+    InventoryItem,
+    PurchaseOrder,
+    PurchaseOrderItem,
+    InventoryStockMovement,
+    AssetAssignment
+)
 
 __all__ = [
     "Base",
@@ -97,5 +130,30 @@ __all__ = [
     "Homework",
     "HomeworkSubmission",
     "SchoolMessage",
+    "Vehicle",
+    "Driver",
+    "Attendant",
+    "TransportRoute",
+    "TransportStop",
+    "StudentTransportAllocation",
+    "TransportAttendance",
+    "VehicleLocation",
+    "Book",
+    "BookCopy",
+    "BookIssue",
+    "BookReservation",
+    "LibrarySetting",
+    "Hostel",
+    "HostelRoom",
+    "HostelBed",
+    "HostelAllocation",
+    "HostelAttendance",
+    "HostelOuting",
+    "Supplier",
+    "InventoryItem",
+    "PurchaseOrder",
+    "PurchaseOrderItem",
+    "InventoryStockMovement",
+    "AssetAssignment",
 ]
 

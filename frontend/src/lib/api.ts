@@ -3098,6 +3098,831 @@ export interface SchoolMessageData {
   created_at: string;
 }
 
+// ==============================================================================
+// PHASE 8: TRANSPORT, LIBRARY, HOSTEL & INVENTORY TYPES & APIS
+// ==============================================================================
+
+// TRANSPORT TYPES
+export interface VehicleData {
+  id: number;
+  school_id: number;
+  registration_number: string;
+  vehicle_type: string;
+  make_model: string;
+  seating_capacity: number;
+  photo_url?: string;
+  insurance_expiry_date?: string;
+  fitness_expiry_date?: string;
+  pollution_expiry_date?: string;
+  permit_expiry_date?: string;
+  status: string;
+  driver_id?: number;
+  attendant_id?: number;
+  route_id?: number;
+  driver_name?: string;
+  driver_phone?: string;
+  attendant_name?: string;
+  route_name?: string;
+  allocated_count: number;
+  available_seats: number;
+  created_at: string;
+}
+
+export interface DriverData {
+  id: number;
+  school_id: number;
+  name: string;
+  phone: string;
+  address?: string;
+  license_number: string;
+  license_expiry_date: string;
+  emergency_contact?: string;
+  status: string;
+  assigned_vehicle_reg?: string;
+  created_at: string;
+}
+
+export interface AttendantData {
+  id: number;
+  school_id: number;
+  name: string;
+  phone: string;
+  address?: string;
+  emergency_contact?: string;
+  status: string;
+  assigned_vehicle_reg?: string;
+  created_at: string;
+}
+
+export interface TransportStopData {
+  id: number;
+  route_id: number;
+  stop_name: string;
+  address?: string;
+  pickup_time?: string;
+  drop_time?: string;
+  stop_order: number;
+  fare: number;
+}
+
+export interface TransportRouteData {
+  id: number;
+  school_id: number;
+  route_name: string;
+  route_code: string;
+  start_point: string;
+  destination: string;
+  distance_km: number;
+  status: string;
+  vehicle_id?: number;
+  driver_id?: number;
+  attendant_id?: number;
+  vehicle_reg?: string;
+  driver_name?: string;
+  attendant_name?: string;
+  allocated_count: number;
+  stops: TransportStopData[];
+  created_at: string;
+}
+
+export interface TransportAllocationData {
+  id: number;
+  school_id: number;
+  student_id: number;
+  student_name?: string;
+  student_admission_number?: string;
+  class_name?: string;
+  section_name?: string;
+  route_id: number;
+  route_name?: string;
+  route_code?: string;
+  vehicle_number?: string;
+  pickup_stop_id?: number;
+  pickup_stop_name?: string;
+  pickup_time?: string;
+  drop_stop_id?: number;
+  drop_stop_name?: string;
+  drop_time?: string;
+  start_date: string;
+  fee_amount: number;
+  status: string;
+  created_at: string;
+}
+
+export interface TransportAttendanceData {
+  id: number;
+  student_id: number;
+  student_name?: string;
+  route_id: number;
+  route_name?: string;
+  vehicle_id?: number;
+  date: string;
+  pickup_status: string;
+  pickup_time?: string;
+  drop_status: string;
+  drop_time?: string;
+  remarks?: string;
+}
+
+export interface VehicleLocationData {
+  id: number;
+  vehicle_id: number;
+  vehicle_reg?: string;
+  route_name?: string;
+  driver_name?: string;
+  latitude: number;
+  longitude: number;
+  speed: number;
+  heading: number;
+  timestamp: string;
+  is_simulated: boolean;
+}
+
+export interface TransportDashboardData {
+  total_vehicles: number;
+  active_vehicles: number;
+  in_maintenance: number;
+  total_routes: number;
+  total_drivers: number;
+  total_attendants: number;
+  total_allocated_students: number;
+  total_capacity: number;
+  occupancy_rate: number;
+  today_attendance_present: number;
+  today_attendance_absent: number;
+}
+
+// LIBRARY TYPES
+export interface BookCopyData {
+  id: number;
+  school_id: number;
+  book_id: number;
+  accession_number: string;
+  copy_number: number;
+  status: string;
+  condition: string;
+  barcode?: string;
+  created_at: string;
+}
+
+export interface BookData {
+  id: number;
+  school_id: number;
+  title: string;
+  isbn?: string;
+  author: string;
+  publisher?: string;
+  edition?: string;
+  category: string;
+  language: string;
+  publication_year?: number;
+  description?: string;
+  cover_image_url?: string;
+  shelf_location?: string;
+  total_copies: number;
+  available_copies: number;
+  status: string;
+  copies?: BookCopyData[];
+  created_at: string;
+}
+
+export interface BookIssueData {
+  id: number;
+  school_id: number;
+  book_id: number;
+  book_title?: string;
+  isbn?: string;
+  author?: string;
+  copy_id: number;
+  accession_number?: string;
+  student_id?: number;
+  student_name?: string;
+  student_admission_number?: string;
+  class_name?: string;
+  issue_date: string;
+  due_date: string;
+  return_date?: string;
+  status: string;
+  renewed_count: number;
+  fine_amount: number;
+  fine_paid: boolean;
+  is_overdue?: boolean;
+  overdue_days?: number;
+  condition_on_issue: string;
+  condition_on_return?: string;
+  created_at: string;
+}
+
+export interface BookReservationData {
+  id: number;
+  book_id: number;
+  book_title?: string;
+  student_id?: number;
+  student_name?: string;
+  reservation_date: string;
+  expiry_date?: string;
+  status: string;
+  priority: number;
+  created_at: string;
+}
+
+export interface LibrarySettingData {
+  id?: number;
+  max_books_student: number;
+  max_books_staff: number;
+  issue_duration_days_student: number;
+  issue_duration_days_staff: number;
+  fine_per_day: number;
+  allow_renewal: boolean;
+  max_renewals: number;
+}
+
+export interface LibraryDashboardData {
+  total_books: number;
+  total_copies: number;
+  available_copies: number;
+  issued_copies: number;
+  overdue_books: number;
+  active_members: number;
+  total_fines_collected: number;
+  pending_fines: number;
+}
+
+// HOSTEL TYPES
+export interface HostelBedData {
+  id: number;
+  school_id: number;
+  room_id: number;
+  bed_number: string;
+  is_occupied: boolean;
+  status: string;
+  created_at: string;
+}
+
+export interface HostelRoomData {
+  id: number;
+  school_id: number;
+  hostel_id: number;
+  room_number: string;
+  floor: number;
+  room_type: string;
+  capacity: number;
+  available_beds: number;
+  facilities?: string;
+  rent_per_term: number;
+  status: string;
+  beds?: HostelBedData[];
+  created_at: string;
+}
+
+export interface HostelData {
+  id: number;
+  school_id: number;
+  name: string;
+  type: string;
+  building_name?: string;
+  address?: string;
+  warden_name?: string;
+  warden_phone?: string;
+  status: string;
+  total_rooms: number;
+  total_capacity?: number;
+  available_beds?: number;
+  occupied_beds?: number;
+  rooms?: HostelRoomData[];
+  created_at: string;
+}
+
+export interface HostelAllocationData {
+  id: number;
+  school_id: number;
+  student_id: number;
+  student_name?: string;
+  student_admission_number?: string;
+  class_name?: string;
+  section_name?: string;
+  hostel_id: number;
+  hostel_name?: string;
+  room_id: number;
+  room_number?: string;
+  bed_id?: number;
+  bed_number?: string;
+  application_date: string;
+  approval_status: string;
+  check_in_date: string;
+  expected_checkout_date?: string;
+  actual_checkout_date?: string;
+  status: string;
+  emergency_contact?: string;
+  medical_dietary_notes?: string;
+  created_at: string;
+}
+
+export interface HostelAttendanceData {
+  id: number;
+  student_id: number;
+  student_name?: string;
+  hostel_id: number;
+  hostel_name?: string;
+  room_id?: number;
+  room_number?: string;
+  date: string;
+  status: string;
+  remarks?: string;
+  created_at: string;
+}
+
+export interface HostelOutingData {
+  id: number;
+  student_id: number;
+  student_name?: string;
+  class_name?: string;
+  hostel_id: number;
+  hostel_name?: string;
+  outing_type: string;
+  reason: string;
+  departure_date: string;
+  expected_return_date: string;
+  actual_return_date?: string;
+  parent_approved: boolean;
+  warden_approved: boolean;
+  status: string;
+  late_return_minutes: number;
+  emergency_contact?: string;
+  remarks?: string;
+  created_at: string;
+}
+
+export interface HostelDashboardData {
+  total_hostels: number;
+  total_rooms: number;
+  total_beds: number;
+  occupied_beds: number;
+  available_beds: number;
+  occupancy_rate: number;
+  total_active_residents: number;
+  today_present: number;
+  today_absent: number;
+  today_on_leave: number;
+  active_outings: number;
+}
+
+// INVENTORY TYPES
+export interface SupplierData {
+  id: number;
+  school_id: number;
+  name: string;
+  code: string;
+  contact_person?: string;
+  phone: string;
+  email?: string;
+  address?: string;
+  tax_id?: string;
+  payment_terms?: string;
+  status: string;
+  created_at: string;
+}
+
+export interface InventoryItemData {
+  id: number;
+  school_id: number;
+  name: string;
+  code: string;
+  category: string;
+  description?: string;
+  unit: string;
+  current_stock: number;
+  minimum_stock: number;
+  purchase_price: number;
+  storage_location?: string;
+  status: string;
+  is_low_stock?: boolean;
+  created_at: string;
+}
+
+export interface StockMovementData {
+  id: number;
+  item_id: number;
+  item_name?: string;
+  item_code?: string;
+  category?: string;
+  unit?: string;
+  transaction_type: string;
+  quantity: number;
+  previous_stock: number;
+  new_stock: number;
+  date: string;
+  reference_number?: string;
+  user_name?: string;
+  location_from?: string;
+  location_to?: string;
+  remarks?: string;
+  created_at: string;
+}
+
+export interface PurchaseOrderItemData {
+  id: number;
+  item_id: number;
+  item_name?: string;
+  item_code?: string;
+  unit?: string;
+  quantity: number;
+  unit_price: number;
+  total_price: number;
+  received_quantity: number;
+}
+
+export interface PurchaseOrderData {
+  id: number;
+  po_number: string;
+  supplier_id: number;
+  supplier_name?: string;
+  order_date: string;
+  expected_delivery_date?: string;
+  actual_delivery_date?: string;
+  subtotal: number;
+  tax_amount: number;
+  total_amount: number;
+  status: string;
+  notes?: string;
+  items: PurchaseOrderItemData[];
+  created_at: string;
+}
+
+export interface AssetAssignmentData {
+  id: number;
+  item_id: number;
+  item_name?: string;
+  item_code?: string;
+  asset_tag: string;
+  assigned_to_user_id?: number;
+  assigned_to_name?: string;
+  department?: string;
+  room_or_location?: string;
+  assignment_date: string;
+  return_date?: string;
+  condition_on_assignment: string;
+  condition_on_return?: string;
+  status: string;
+  notes?: string;
+  created_at: string;
+}
+
+export interface InventoryDashboardData {
+  total_items: number;
+  total_stock_units: number;
+  total_inventory_value: number;
+  low_stock_items_count: number;
+  total_suppliers: number;
+  open_purchase_orders: number;
+  total_active_assigned_assets: number;
+  categories_breakdown: Record<string, number>;
+}
+
+// ==============================================================================
+// PHASE 8 API CLIENT SERVICES
+// ==============================================================================
+
+export const transportApi = {
+  getDashboard: () => fetchAPI<TransportDashboardData>("/transport/dashboard"),
+  getVehicles: (status?: string, type?: string) => {
+    const params = new URLSearchParams();
+    if (status) params.append("status", status);
+    if (type) params.append("vehicle_type", type);
+    const qs = params.toString();
+    return fetchAPI<VehicleData[]>(`/transport/vehicles${qs ? `?${qs}` : ""}`);
+  },
+  createVehicle: (data: Partial<VehicleData>) =>
+    fetchAPI<VehicleData>("/transport/vehicles", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateVehicle: (id: number, data: Partial<VehicleData>) =>
+    fetchAPI<VehicleData>(`/transport/vehicles/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  deleteVehicle: (id: number) =>
+    fetchAPI<{ message: string }>(`/transport/vehicles/${id}`, {
+      method: "DELETE",
+    }),
+  getDrivers: () => fetchAPI<DriverData[]>("/transport/drivers"),
+  createDriver: (data: Partial<DriverData>) =>
+    fetchAPI<DriverData>("/transport/drivers", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getAttendants: () => fetchAPI<AttendantData[]>("/transport/attendants"),
+  createAttendant: (data: Partial<AttendantData>) =>
+    fetchAPI<AttendantData>("/transport/attendants", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getRoutes: () => fetchAPI<TransportRouteData[]>("/transport/routes"),
+  createRoute: (data: any) =>
+    fetchAPI<TransportRouteData>("/transport/routes", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateRoute: (id: number, data: any) =>
+    fetchAPI<TransportRouteData>(`/transport/routes/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  deleteRoute: (id: number) =>
+    fetchAPI<{ message: string }>(`/transport/routes/${id}`, {
+      method: "DELETE",
+    }),
+  getAllocations: (routeId?: number, studentId?: number, status?: string) => {
+    const params = new URLSearchParams();
+    if (routeId) params.append("route_id", routeId.toString());
+    if (studentId) params.append("student_id", studentId.toString());
+    if (status) params.append("status", status);
+    const qs = params.toString();
+    return fetchAPI<TransportAllocationData[]>(`/transport/allocations${qs ? `?${qs}` : ""}`);
+  },
+  allocateStudent: (data: { student_id: number; route_id: number; pickup_stop_id?: number; drop_stop_id?: number; fee_amount?: number }) =>
+    fetchAPI<TransportAllocationData>("/transport/allocations", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  cancelAllocation: (id: number) =>
+    fetchAPI<{ message: string }>(`/transport/allocations/${id}`, {
+      method: "DELETE",
+    }),
+  getAttendance: (routeId?: number, date?: string) => {
+    const params = new URLSearchParams();
+    if (routeId) params.append("route_id", routeId.toString());
+    if (date) params.append("attendance_date", date);
+    const qs = params.toString();
+    return fetchAPI<TransportAttendanceData[]>(`/transport/attendance${qs ? `?${qs}` : ""}`);
+  },
+  recordBulkAttendance: (data: { route_id: number; date: string; records: any[] }) =>
+    fetchAPI<{ message: string }>("/transport/attendance/bulk", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getLiveLocations: () => fetchAPI<VehicleLocationData[]>("/transport/tracking/live"),
+  getVehicleLocation: (vehicleId: number) => fetchAPI<VehicleLocationData>(`/transport/vehicles/${vehicleId}/location`),
+  recordLocation: (data: Partial<VehicleLocationData>) =>
+    fetchAPI<VehicleLocationData>("/transport/tracking/location", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+};
+
+export const libraryApi = {
+  getDashboard: () => fetchAPI<LibraryDashboardData>("/library/dashboard"),
+  getBooks: (category?: string, search?: string) => {
+    const params = new URLSearchParams();
+    if (category) params.append("category", category);
+    if (search) params.append("search", search);
+    const qs = params.toString();
+    return fetchAPI<BookData[]>(`/library/books${qs ? `?${qs}` : ""}`);
+  },
+  getBook: (id: number) => fetchAPI<BookData>(`/library/books/${id}`),
+  createBook: (data: Partial<BookData>) =>
+    fetchAPI<BookData>("/library/books", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateBook: (id: number, data: Partial<BookData>) =>
+    fetchAPI<BookData>(`/library/books/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  deleteBook: (id: number) =>
+    fetchAPI<{ message: string }>(`/library/books/${id}`, {
+      method: "DELETE",
+    }),
+  addCopy: (bookId: number, data: Partial<BookCopyData>) =>
+    fetchAPI<BookCopyData>(`/library/books/${bookId}/copies`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getIssues: (status?: string, studentId?: number) => {
+    const params = new URLSearchParams();
+    if (status) params.append("status", status);
+    if (studentId) params.append("student_id", studentId.toString());
+    const qs = params.toString();
+    return fetchAPI<BookIssueData[]>(`/library/issues${qs ? `?${qs}` : ""}`);
+  },
+  issueBook: (data: { book_id: number; copy_id?: number; student_id?: number; user_id?: number; issue_date?: string; due_date?: string }) =>
+    fetchAPI<BookIssueData>("/library/issues", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  returnBook: (issueId: number, data?: { return_date?: string; fine_amount?: number; fine_paid?: boolean; condition_on_return?: string }) =>
+    fetchAPI<BookIssueData>(`/library/issues/${issueId}/return`, {
+      method: "POST",
+      body: JSON.stringify(data || {}),
+    }),
+  renewBook: (issueId: number) =>
+    fetchAPI<BookIssueData>(`/library/issues/${issueId}/renew`, {
+      method: "POST",
+    }),
+  waiveFine: (issueId: number, reason: string) =>
+    fetchAPI<BookIssueData>(`/library/issues/${issueId}/waive-fine`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  getReservations: () => fetchAPI<BookReservationData[]>("/library/reservations"),
+  reserveBook: (data: { book_id: number; student_id?: number; user_id?: number }) =>
+    fetchAPI<BookReservationData>("/library/reservations", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getSettings: () => fetchAPI<LibrarySettingData>("/library/settings"),
+  updateSettings: (data: Partial<LibrarySettingData>) =>
+    fetchAPI<LibrarySettingData>("/library/settings", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+};
+
+export const hostelApi = {
+  getDashboard: () => fetchAPI<HostelDashboardData>("/hostel/dashboard"),
+  getHostels: (status?: string, type?: string) => {
+    const params = new URLSearchParams();
+    if (status) params.append("status", status);
+    if (type) params.append("type", type);
+    const qs = params.toString();
+    return fetchAPI<HostelData[]>(`/hostel${qs ? `?${qs}` : ""}`);
+  },
+  getHostel: (id: number) => fetchAPI<HostelData>(`/hostel/${id}`),
+  createHostel: (data: Partial<HostelData>) =>
+    fetchAPI<HostelData>("/hostel", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateHostel: (id: number, data: Partial<HostelData>) =>
+    fetchAPI<HostelData>(`/hostel/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  deleteHostel: (id: number) =>
+    fetchAPI<{ message: string }>(`/hostel/${id}`, {
+      method: "DELETE",
+    }),
+  getRooms: (hostelId: number) => fetchAPI<HostelRoomData[]>(`/hostel/${hostelId}/rooms`),
+  createRoom: (hostelId: number, data: Partial<HostelRoomData>) =>
+    fetchAPI<HostelRoomData>(`/hostel/${hostelId}/rooms`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateRoom: (roomId: number, data: Partial<HostelRoomData>) =>
+    fetchAPI<HostelRoomData>(`/hostel/rooms/${roomId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  addBed: (roomId: number, data: Partial<HostelBedData>) =>
+    fetchAPI<HostelBedData>(`/hostel/rooms/${roomId}/beds`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getAllocations: (hostelId?: number, studentId?: number, status?: string) => {
+    const params = new URLSearchParams();
+    if (hostelId) params.append("hostel_id", hostelId.toString());
+    if (studentId) params.append("student_id", studentId.toString());
+    if (status) params.append("status", status);
+    const qs = params.toString();
+    return fetchAPI<HostelAllocationData[]>(`/hostel/allocations${qs ? `?${qs}` : ""}`);
+  },
+  allocateBed: (data: { student_id: number; hostel_id: number; room_id: number; bed_id?: number; emergency_contact?: string; medical_dietary_notes?: string }) =>
+    fetchAPI<HostelAllocationData>("/hostel/allocations", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  checkoutStudent: (allocationId: number, data?: { actual_checkout_date?: string; remarks?: string }) =>
+    fetchAPI<HostelAllocationData>(`/hostel/allocations/${allocationId}/checkout`, {
+      method: "POST",
+      body: JSON.stringify(data || {}),
+    }),
+  getAttendance: (hostelId?: number, date?: string) => {
+    const params = new URLSearchParams();
+    if (hostelId) params.append("hostel_id", hostelId.toString());
+    if (date) params.append("attendance_date", date);
+    const qs = params.toString();
+    return fetchAPI<HostelAttendanceData[]>(`/hostel/attendance${qs ? `?${qs}` : ""}`);
+  },
+  recordBulkAttendance: (data: { hostel_id: number; date: string; records: any[] }) =>
+    fetchAPI<{ message: string }>("/hostel/attendance/bulk", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getOutings: (hostelId?: number, studentId?: number, status?: string) => {
+    const params = new URLSearchParams();
+    if (hostelId) params.append("hostel_id", hostelId.toString());
+    if (studentId) params.append("student_id", studentId.toString());
+    if (status) params.append("status", status);
+    const qs = params.toString();
+    return fetchAPI<HostelOutingData[]>(`/hostel/outings${qs ? `?${qs}` : ""}`);
+  },
+  requestOuting: (data: Partial<HostelOutingData>) =>
+    fetchAPI<HostelOutingData>("/hostel/outings", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  approveOuting: (outingId: number, action: string, actualReturnDate?: string, remarks?: string) =>
+    fetchAPI<HostelOutingData>(`/hostel/outings/${outingId}/approve`, {
+      method: "PUT",
+      body: JSON.stringify({ action, actual_return_date: actualReturnDate, remarks }),
+    }),
+};
+
+export const inventoryApi = {
+  getDashboard: () => fetchAPI<InventoryDashboardData>("/inventory/dashboard"),
+  getSuppliers: (status?: string) => {
+    const params = new URLSearchParams();
+    if (status) params.append("status", status);
+    const qs = params.toString();
+    return fetchAPI<SupplierData[]>(`/inventory/suppliers${qs ? `?${qs}` : ""}`);
+  },
+  createSupplier: (data: Partial<SupplierData>) =>
+    fetchAPI<SupplierData>("/inventory/suppliers", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateSupplier: (id: number, data: Partial<SupplierData>) =>
+    fetchAPI<SupplierData>(`/inventory/suppliers/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  deleteSupplier: (id: number) =>
+    fetchAPI<{ message: string }>(`/inventory/suppliers/${id}`, {
+      method: "DELETE",
+    }),
+  getItems: (category?: string, lowStockOnly?: boolean, search?: string) => {
+    const params = new URLSearchParams();
+    if (category) params.append("category", category);
+    if (lowStockOnly) params.append("low_stock_only", "true");
+    if (search) params.append("search", search);
+    const qs = params.toString();
+    return fetchAPI<InventoryItemData[]>(`/inventory/items${qs ? `?${qs}` : ""}`);
+  },
+  createItem: (data: Partial<InventoryItemData>) =>
+    fetchAPI<InventoryItemData>("/inventory/items", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateItem: (id: number, data: Partial<InventoryItemData>) =>
+    fetchAPI<InventoryItemData>(`/inventory/items/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  deleteItem: (id: number) =>
+    fetchAPI<{ message: string }>(`/inventory/items/${id}`, {
+      method: "DELETE",
+    }),
+  getStockMovements: (itemId?: number, transactionType?: string) => {
+    const params = new URLSearchParams();
+    if (itemId) params.append("item_id", itemId.toString());
+    if (transactionType) params.append("transaction_type", transactionType);
+    const qs = params.toString();
+    return fetchAPI<StockMovementData[]>(`/inventory/stock-movements${qs ? `?${qs}` : ""}`);
+  },
+  recordStockMovement: (data: { item_id: number; transaction_type: string; quantity: number; reference_number?: string; location_from?: string; location_to?: string; remarks?: string }) =>
+    fetchAPI<StockMovementData>("/inventory/stock-movements", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getPurchaseOrders: (supplierId?: number, status?: string) => {
+    const params = new URLSearchParams();
+    if (supplierId) params.append("supplier_id", supplierId.toString());
+    if (status) params.append("status", status);
+    const qs = params.toString();
+    return fetchAPI<PurchaseOrderData[]>(`/inventory/purchase-orders${qs ? `?${qs}` : ""}`);
+  },
+  createPurchaseOrder: (data: { supplier_id: number; order_date?: string; expected_delivery_date?: string; notes?: string; items: { item_id: number; quantity: number; unit_price: number }[] }) =>
+    fetchAPI<PurchaseOrderData>("/inventory/purchase-orders", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  receivePurchaseOrder: (poId: number, data?: { actual_delivery_date?: string; items_received?: any[]; notes?: string }) =>
+    fetchAPI<PurchaseOrderData>(`/inventory/purchase-orders/${poId}/receive`, {
+      method: "POST",
+      body: JSON.stringify(data || {}),
+    }),
+  getAssets: (itemId?: number, status?: string) => {
+    const params = new URLSearchParams();
+    if (itemId) params.append("item_id", itemId.toString());
+    if (status) params.append("status", status);
+    const qs = params.toString();
+    return fetchAPI<AssetAssignmentData[]>(`/inventory/assets${qs ? `?${qs}` : ""}`);
+  },
+  assignAsset: (data: { item_id: number; asset_tag: string; assigned_to_user_id?: number; department?: string; room_or_location?: string; condition_on_assignment?: string; notes?: string }) =>
+    fetchAPI<AssetAssignmentData>("/inventory/assets", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  returnAsset: (assignmentId: number, data?: { return_date?: string; condition_on_return?: string; notes?: string }) =>
+    fetchAPI<AssetAssignmentData>(`/inventory/assets/${assignmentId}/return`, {
+      method: "POST",
+      body: JSON.stringify(data || {}),
+    }),
+};
+
+
 
 
 

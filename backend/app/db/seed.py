@@ -1,5 +1,6 @@
 import sys
 import os
+from typing import Optional, List
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
 from sqlalchemy.orm import Session
@@ -38,6 +39,11 @@ from app.models.finance import (
 from app.models.communication import Announcement, Notification, Homework, HomeworkSubmission, SchoolMessage
 from app.models.examination import Examination, ExamSubject, Mark, ReportCard
 from app.services.grade_service import calculate_cbse_grade, calculate_overall_metrics
+import app.models
+from app.models.transport import Vehicle, Driver, Attendant, TransportRoute, TransportStop, StudentTransportAllocation, TransportAttendance, VehicleLocation
+from app.models.library import Book, BookCopy, BookIssue, BookReservation, LibrarySetting
+from app.models.hostel import Hostel, HostelRoom, HostelBed, HostelAllocation, HostelAttendance, HostelOuting
+from app.models.inventory import Supplier, InventoryItem, PurchaseOrder, PurchaseOrderItem, InventoryStockMovement, AssetAssignment
 
 # 17 Official User Roles
 SYSTEM_ROLES = [
@@ -89,7 +95,13 @@ PERMISSIONS = [
     ("Process Payroll", "payroll:process", "hr", "Generate monthly salary sheets and payslips"),
     ("Manage Leaves", "leave:manage", "hr", "Approve and reject staff and teacher leaves"),
     ("Manage Library", "library:manage", "library", "Manage book catalog and circulation"),
+    ("View Library", "library:view", "library", "View library catalogue and borrow status"),
     ("Manage Transport", "transport:manage", "transport", "Manage vehicles, routes, and stops"),
+    ("View Transport", "transport:view", "transport", "View vehicles, routes, and schedules"),
+    ("Manage Hostel", "hostel:manage", "hostel", "Manage hostel buildings, rooms, and allocations"),
+    ("View Hostel", "hostel:view", "hostel", "View hostel rooms, allocations, and outings"),
+    ("Manage Inventory", "inventory:manage", "inventory", "Manage inventory items, purchase orders, and stock"),
+    ("View Inventory", "inventory:view", "inventory", "View inventory items and stock levels"),
     ("View Audit Logs", "audit:view", "audit", "Inspect immutable security audit trail"),
 ]
 
@@ -1318,8 +1330,307 @@ def init_db(db: Session):
             )
             db.add(msg2)
 
+    # Seed Phase 8 Data: Transport, Library, Hostel, Inventory
+    seed_phase8_data(db, school, aarav_stu)
+
     db.commit()
-    print("Database initialization, Phase 5 finance, and Phase 6 portals/communication seed complete!")
+    print("Database initialization, Phase 5 finance, Phase 6 portals, and Phase 8 modules complete!")
+
+
+def seed_phase8_data(db: Session, school: School, aarav_stu: Optional[Student]):
+    """Seed comprehensive sample records for Transport, Library, Hostel, and Inventory."""
+    from datetime import time
+
+    # 1. Transport Seeding
+    driver = db.query(Driver).filter(Driver.school_id == school.id, Driver.license_number == "DL-0420110023456").first()
+    if not driver:
+        driver = Driver(
+            school_id=school.id,
+            name="Ramesh Kumar",
+            phone="+91 98765 43210",
+            license_number="DL-0420110023456",
+            license_expiry_date=date(2028, 5, 20),
+            emergency_contact="+91 98765 00000",
+            address="Sector 12, Dwarka, New Delhi",
+            status="Active"
+        )
+        db.add(driver)
+        db.flush()
+
+    attendant = db.query(Attendant).filter(Attendant.school_id == school.id, Attendant.phone == "+91 98765 43211").first()
+    if not attendant:
+        attendant = Attendant(
+            school_id=school.id,
+            name="Sunita Devi",
+            phone="+91 98765 43211",
+            address="Sector 8, Dwarka, New Delhi",
+            status="Active"
+        )
+        db.add(attendant)
+        db.flush()
+
+    vehicle = db.query(Vehicle).filter(Vehicle.school_id == school.id, Vehicle.registration_number == "DL-01-AB-1234").first()
+    if not vehicle:
+        vehicle = Vehicle(
+            school_id=school.id,
+            registration_number="DL-01-AB-1234",
+            vehicle_type="Bus",
+            make_model="Tata Starbus 40-Seater",
+            seating_capacity=40,
+            insurance_expiry_date=date(2027, 8, 15),
+            fitness_expiry_date=date(2027, 4, 10),
+            pollution_expiry_date=date(2026, 12, 30),
+            permit_expiry_date=date(2028, 3, 31),
+            driver_id=driver.id,
+            attendant_id=attendant.id,
+            status="Active"
+        )
+        db.add(vehicle)
+        db.flush()
+
+    route = db.query(TransportRoute).filter(TransportRoute.school_id == school.id, TransportRoute.route_code == "R-01").first()
+    if not route:
+        route = TransportRoute(
+            school_id=school.id,
+            route_name="Route 1 - Dwarka Express",
+            route_code="R-01",
+            vehicle_id=vehicle.id,
+            driver_id=driver.id,
+            attendant_id=attendant.id,
+            start_point="Sector 6 Central Market",
+            destination="DPS Campus Sector 5",
+            distance_km=14.5,
+            status="Active"
+        )
+        db.add(route)
+        db.flush()
+        vehicle.route_id = route.id
+
+        stops_data = [
+            ("Sector 6 Central Market", 1, "07:15 AM", "02:55 PM", 1500.0),
+            ("Sector 10 Metro Station", 2, "07:25 AM", "02:45 PM", 1800.0),
+            ("Sector 14 Rose Garden", 3, "07:35 AM", "02:35 PM", 2000.0),
+            ("DPS Campus Main Gate", 4, "07:55 AM", "02:15 PM", 2200.0),
+        ]
+        for s_name, s_order, p_time, d_time, fare in stops_data:
+            stop = TransportStop(
+                school_id=school.id,
+                route_id=route.id,
+                stop_name=s_name,
+                stop_order=s_order,
+                pickup_time=p_time,
+                drop_time=d_time,
+                fare=fare
+            )
+            db.add(stop)
+        db.flush()
+
+    # Transport allocation for Aarav Gupta
+    if aarav_stu and route:
+        first_stop = db.query(TransportStop).filter(TransportStop.route_id == route.id, TransportStop.stop_order == 1).first()
+        alloc = db.query(StudentTransportAllocation).filter(
+            StudentTransportAllocation.student_id == aarav_stu.id,
+            StudentTransportAllocation.school_id == school.id
+        ).first()
+        if not alloc:
+            alloc = StudentTransportAllocation(
+                school_id=school.id,
+                student_id=aarav_stu.id,
+                route_id=route.id,
+                pickup_stop_id=first_stop.id if first_stop else None,
+                drop_stop_id=first_stop.id if first_stop else None,
+                fee_amount=1800.0,
+                status="Active"
+            )
+            db.add(alloc)
+
+    # 2. Library Seeding
+    setting = db.query(LibrarySetting).filter(LibrarySetting.school_id == school.id).first()
+    if not setting:
+        setting = LibrarySetting(
+            school_id=school.id,
+            max_books_student=3,
+            max_books_staff=5,
+            issue_duration_days_student=14,
+            issue_duration_days_staff=30,
+            fine_per_day=5.0,
+            allow_renewal=True,
+            max_renewals=2
+        )
+        db.add(setting)
+        db.flush()
+
+    books_data = [
+        ("NCERT Mathematics Class 10", "978-8174506344", "NCERT", "NCERT Publication", "Mathematics", 2023, "Shelf M-1", 5),
+        ("Concepts of Physics (Part 1)", "978-8177091878", "H.C. Verma", "Bharati Bhawan", "Science", 2022, "Shelf P-2", 4),
+        ("Wings of Fire: An Autobiography", "978-8173711466", "A.P.J. Abdul Kalam", "Universities Press", "Biography", 2020, "Shelf B-4", 3),
+        ("CBSE Science Exemplar Class 10", "978-8174507891", "NCERT", "NCERT Publication", "Science", 2023, "Shelf S-3", 4),
+    ]
+
+    for title, isbn, author, pub, cat, yr, loc, copies_count in books_data:
+        bk = db.query(Book).filter(Book.school_id == school.id, Book.isbn == isbn).first()
+        if not bk:
+            bk = Book(
+                school_id=school.id,
+                title=title,
+                isbn=isbn,
+                author=author,
+                publisher=pub,
+                category=cat,
+                edition="Latest",
+                publication_year=yr,
+                shelf_location=loc,
+                total_copies=copies_count,
+                available_copies=copies_count,
+                status="Active"
+            )
+            db.add(bk)
+            db.flush()
+
+            for c_idx in range(1, copies_count + 1):
+                cat_code = cat[:3].upper()
+                copy = BookCopy(
+                    school_id=school.id,
+                    book_id=bk.id,
+                    accession_number=f"ACC-{cat_code}-{bk.id:03d}-{c_idx:02d}",
+                    copy_number=c_idx,
+                    barcode=f"978{bk.id:04d}{c_idx:04d}",
+                    condition="Good",
+                    status="Available"
+                )
+                db.add(copy)
+            db.flush()
+
+    # Issue one book to Aarav
+    if aarav_stu:
+        hcv_book = db.query(Book).filter(Book.school_id == school.id, Book.title.like("%Physics%")).first()
+        if hcv_book:
+            existing_iss = db.query(BookIssue).filter(
+                BookIssue.student_id == aarav_stu.id,
+                BookIssue.book_id == hcv_book.id,
+                BookIssue.status == "Issued"
+            ).first()
+            if not existing_iss:
+                copy = db.query(BookCopy).filter(
+                    BookCopy.book_id == hcv_book.id,
+                    BookCopy.status == "Available"
+                ).first()
+                if copy:
+                    copy.status = "Issued"
+                    hcv_book.available_copies = max(0, hcv_book.available_copies - 1)
+                    iss = BookIssue(
+                        school_id=school.id,
+                        book_id=hcv_book.id,
+                        copy_id=copy.id,
+                        student_id=aarav_stu.id,
+                        issue_date=date.today() - timedelta(days=5),
+                        due_date=date.today() + timedelta(days=9),
+                        status="Issued"
+                    )
+                    db.add(iss)
+
+    # 3. Hostel Seeding
+    hostel = db.query(Hostel).filter(Hostel.school_id == school.id, Hostel.name == "Tagore Boys Hostel").first()
+    if not hostel:
+        hostel = Hostel(
+            school_id=school.id,
+            name="Tagore Boys Hostel",
+            type="Boys",
+            building_name="Block B Resident Hall",
+            address="North Campus, DPS Institutional Area",
+            warden_name="Col. Rajesh Bakshi",
+            warden_phone="+91 98101 23456",
+            total_rooms=2,
+            status="Active"
+        )
+        db.add(hostel)
+        db.flush()
+
+        for r_num in ["101", "102"]:
+            room = HostelRoom(
+                school_id=school.id,
+                hostel_id=hostel.id,
+                room_number=r_num,
+                floor=1,
+                room_type="Double",
+                capacity=2,
+                available_beds=2,
+                facilities="Air Conditioned, Study Desks, Attached Washroom, High Speed Wi-Fi",
+                rent_per_term=35000.0,
+                status="Available"
+            )
+            db.add(room)
+            db.flush()
+
+            for b_idx in ["A", "B"]:
+                bed = HostelBed(
+                    school_id=school.id,
+                    room_id=room.id,
+                    bed_number=f"{r_num}-{b_idx}",
+                    is_occupied=False,
+                    status="Available"
+                )
+                db.add(bed)
+        db.flush()
+
+    # 4. Inventory Seeding
+    supplier = db.query(Supplier).filter(Supplier.school_id == school.id, Supplier.code == "SUP-APX-01").first()
+    if not supplier:
+        supplier = Supplier(
+            school_id=school.id,
+            name="Apex Educational Supplies Pvt Ltd",
+            code="SUP-APX-01",
+            contact_person="Vikram Malhotra",
+            phone="+91 11 2345 6789",
+            email="orders@apexsupplies.co.in",
+            address="Plot 44, Okhla Industrial Area Phase III, New Delhi",
+            tax_id="07AAACA1234A1Z5",
+            payment_terms="Net 30",
+            status="Active"
+        )
+        db.add(supplier)
+        db.flush()
+
+    inv_items = [
+        ("Graph Notebooks 100pg", "STAT-NB-001", "Stationery", "A4 Grid Paper Graph Notebooks for Mathematics", "pcs", 150, 20, 45.0, "Stationery Store Shelf 2"),
+        ("Classroom Whiteboard Markers (Box of 10)", "STAT-MK-002", "Stationery", "Non-toxic dry erase markers assortment", "boxes", 35, 10, 250.0, "Main Admin Store Room 102"),
+        ("Physics Vernier Calipers", "LAB-PHY-001", "Lab Equipment", "Stainless steel dual-scale precision calipers", "units", 25, 5, 650.0, "Physics Lab Cabinet 4"),
+        ("Ergonomic Student Desk & Chair Set", "FURN-DSK-001", "Furniture", "Dual student wooden table with steel frame", "sets", 40, 5, 2400.0, "Campus Furniture Depot"),
+    ]
+
+    for iname, icode, icat, idesc, iunit, istock, iminstock, iprice, iloc in inv_items:
+        it = db.query(InventoryItem).filter(InventoryItem.school_id == school.id, InventoryItem.code == icode).first()
+        if not it:
+            it = InventoryItem(
+                school_id=school.id,
+                name=iname,
+                code=icode,
+                category=icat,
+                description=idesc,
+                unit=iunit,
+                current_stock=istock,
+                minimum_stock=iminstock,
+                purchase_price=iprice,
+                storage_location=iloc,
+                status="Active"
+            )
+            db.add(it)
+            db.flush()
+
+            mv = InventoryStockMovement(
+                school_id=school.id,
+                item_id=it.id,
+                transaction_type="Receipt",
+                quantity=istock,
+                previous_stock=0,
+                new_stock=istock,
+                date=date.today(),
+                reference_number="INIT-STOCK",
+                remarks="Initial inventory opening stock"
+            )
+            db.add(mv)
+            db.flush()
+
 
 
 if __name__ == "__main__":

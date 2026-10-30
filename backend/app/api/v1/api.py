@@ -25,6 +25,10 @@ from app.api.v1.endpoints import (
     communication,
     portals,
     notifications,
+    transport,
+    library,
+    hostel,
+    inventory,
 )
 
 api_router = APIRouter()
@@ -87,4 +91,11 @@ api_router.include_router(communication.router, prefix="", tags=["Notifications 
 # NOTE: Must be included AFTER the communication.router aliases to ensure the more-specific
 # /notifications/history, /preferences etc. paths take priority when routers are evaluated.
 api_router.include_router(notifications.router, prefix="/notifications", tags=["Notifications v2 & Preferences"])
+
+# Phase 8 Endpoints — Transport, Library, Hostel & Inventory Management
+api_router.include_router(transport.router, prefix="/transport", tags=["Transport Management"])
+api_router.include_router(library.router, prefix="/library", tags=["Library Management"])
+api_router.include_router(hostel.router, prefix="/hostel", tags=["Hostel Management"])
+api_router.include_router(inventory.router, prefix="/inventory", tags=["Inventory & Assets Management"])
+
 

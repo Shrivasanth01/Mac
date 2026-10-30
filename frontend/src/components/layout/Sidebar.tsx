@@ -29,6 +29,8 @@ import {
   Compass,
   Mail,
   Bell,
+  Building2,
+  Boxes,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -121,6 +123,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { name: "HR & Payroll", href: "/hr", icon: Briefcase },
           { name: "Library", href: "/library", icon: BookOpen },
           { name: "Transport Fleet", href: "/transport", icon: Bus },
+          { name: "Hostel & Housing", href: "/hostel", icon: Building2 },
+          { name: "Inventory & Assets", href: "/inventory", icon: Boxes },
         ],
       },
       {

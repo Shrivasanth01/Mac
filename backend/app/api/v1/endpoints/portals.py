@@ -17,6 +17,9 @@ from app.models.finance import Invoice, InvoiceItem, Payment
 from app.models.communication import Homework, Announcement, Notification
 from app.models.examination import Examination, ExamSubject, Mark, ReportCard
 from app.models.audit import AuditLog
+from app.models.transport import StudentTransportAllocation, TransportRoute, TransportStop, Vehicle, TransportAttendance
+from app.models.hostel import HostelAllocation, Hostel, HostelRoom, HostelBed, HostelAttendance, HostelOuting
+from app.models.library import BookIssue, Book, BookCopy, BookReservation
 from app.schemas.communication import (
     ChildSummaryItem,
     ChildOverviewOut,
@@ -1443,3 +1446,224 @@ def get_teacher_examination_tasks(
     """Retrieve examination paper grading and marks submission tasks."""
     overview = get_teacher_portal_overview(db, current_user)
     return overview.examination_tasks
+
+
+# ---------------------------------------------------------------------------
+# Phase 8: Transport, Hostel & Library Portal Integration
+# ---------------------------------------------------------------------------
+
+def _get_student_transport_data(db: Session, student_id: int):
+    alloc = db.query(StudentTransportAllocation).filter(
+        StudentTransportAllocation.student_id == student_id,
+        StudentTransportAllocation.status == "Active",
+        StudentTransportAllocation.is_deleted == False
+    ).first()
+    if not alloc:
+        return {"has_transport": False, "allocation": None}
+
+    route = db.query(TransportRoute).filter(TransportRoute.id == alloc.route_id).first()
+    pickup_stop = db.query(TransportStop).filter(TransportStop.id == alloc.pickup_stop_id).first() if alloc.pickup_stop_id else None
+    drop_stop = db.query(TransportStop).filter(TransportStop.id == alloc.drop_stop_id).first() if alloc.drop_stop_id else None
+    vehicle = db.query(Vehicle).filter(Vehicle.id == route.vehicle_id).first() if route and route.vehicle_id else None
+
+    # Recent attendance
+    today = date.today()
+    att_today = db.query(TransportAttendance).filter(
+        TransportAttendance.student_id == student_id,
+        TransportAttendance.date == today
+    ).first()
+
+    return {
+        "has_transport": True,
+        "allocation": {
+            "id": alloc.id,
+            "route_name": route.route_name if route else None,
+            "route_code": route.route_code if route else None,
+            "vehicle_number": vehicle.registration_number if vehicle else None,
+            "driver_name": vehicle.driver.name if vehicle and vehicle.driver else None,
+            "driver_phone": vehicle.driver.phone if vehicle and vehicle.driver else None,
+            "pickup_stop": pickup_stop.stop_name if pickup_stop else None,
+            "pickup_time": str(pickup_stop.pickup_time) if pickup_stop and pickup_stop.pickup_time else None,
+            "drop_stop": drop_stop.stop_name if drop_stop else None,
+            "drop_time": str(drop_stop.drop_time) if drop_stop and drop_stop.drop_time else None,
+            "fee_amount": alloc.fee_amount,
+            "status": alloc.status,
+            "today_attendance": {
+                "pickup_status": att_today.pickup_status if att_today else "Pending",
+                "drop_status": att_today.drop_status if att_today else "Pending",
+            } if att_today else None
+        }
+    }
+
+
+def _get_student_hostel_data(db: Session, student_id: int):
+    alloc = db.query(HostelAllocation).filter(
+        HostelAllocation.student_id == student_id,
+        HostelAllocation.status == "Active",
+        HostelAllocation.is_deleted == False
+    ).first()
+    if not alloc:
+        return {"has_hostel": False, "allocation": None, "recent_outings": []}
+
+    hostel = db.query(Hostel).filter(Hostel.id == alloc.hostel_id).first()
+    room = db.query(HostelRoom).filter(HostelRoom.id == alloc.room_id).first()
+    bed = db.query(HostelBed).filter(HostelBed.id == alloc.bed_id).first() if alloc.bed_id else None
+
+    outings = db.query(HostelOuting).filter(
+        HostelOuting.student_id == student_id,
+        HostelOuting.is_deleted == False
+    ).order_by(desc(HostelOuting.departure_date)).limit(5).all()
+
+    outings_data = [
+        {
+            "id": o.id,
+            "outing_type": o.outing_type,
+            "reason": o.reason,
+            "departure_date": o.departure_date.isoformat(),
+            "expected_return_date": o.expected_return_date.isoformat(),
+            "actual_return_date": o.actual_return_date.isoformat() if o.actual_return_date else None,
+            "status": o.status,
+            "late_return_minutes": o.late_return_minutes
+        }
+        for o in outings
+    ]
+
+    return {
+        "has_hostel": True,
+        "allocation": {
+            "id": alloc.id,
+            "hostel_name": hostel.name if hostel else None,
+            "building_name": hostel.building_name if hostel else None,
+            "warden_name": hostel.warden_name if hostel else None,
+            "warden_phone": hostel.warden_phone if hostel else None,
+            "room_number": room.room_number if room else None,
+            "floor": room.floor if room else None,
+            "bed_number": bed.bed_number if bed else None,
+            "check_in_date": str(alloc.check_in_date),
+            "expected_checkout_date": str(alloc.expected_checkout_date) if alloc.expected_checkout_date else None,
+            "emergency_contact": alloc.emergency_contact,
+            "status": alloc.status
+        },
+        "recent_outings": outings_data
+    }
+
+
+def _get_student_library_data(db: Session, student_id: int):
+    issues = db.query(BookIssue).filter(
+        BookIssue.student_id == student_id,
+        BookIssue.is_deleted == False
+    ).order_by(desc(BookIssue.issue_date)).all()
+
+    active_issues = []
+    history = []
+    today = date.today()
+
+    for iss in issues:
+        book = db.query(Book).filter(Book.id == iss.book_id).first()
+        copy = db.query(BookCopy).filter(BookCopy.id == iss.copy_id).first() if iss.copy_id else None
+        is_overdue = iss.status == "Issued" and today > iss.due_date
+
+        item = {
+            "id": iss.id,
+            "book_title": book.title if book else "Unknown",
+            "author": book.author if book else None,
+            "isbn": book.isbn if book else None,
+            "accession_number": copy.accession_number if copy else None,
+            "issue_date": str(iss.issue_date),
+            "due_date": str(iss.due_date),
+            "return_date": str(iss.return_date) if iss.return_date else None,
+            "status": "Overdue" if is_overdue else iss.status,
+            "fine_amount": iss.fine_amount,
+            "fine_paid": iss.fine_paid
+        }
+        if iss.status in ["Issued", "Renewed"]:
+            active_issues.append(item)
+        else:
+            history.append(item)
+
+    reservations = db.query(BookReservation).filter(
+        BookReservation.student_id == student_id,
+        BookReservation.status == "Pending",
+        BookReservation.is_deleted == False
+    ).all()
+
+    reservations_data = []
+    for res in reservations:
+        b = db.query(Book).filter(Book.id == res.book_id).first()
+        reservations_data.append({
+            "id": res.id,
+            "book_title": b.title if b else "Unknown",
+            "reservation_date": str(res.reservation_date),
+            "expiry_date": str(res.expiry_date) if res.expiry_date else None,
+            "status": res.status
+        })
+
+    return {
+        "active_borrowed_count": len(active_issues),
+        "active_books": active_issues,
+        "borrowing_history": history[:10],
+        "reservations": reservations_data
+    }
+
+
+# Student Portal Routes
+@router.get("/student/transport")
+def get_current_student_transport(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    student = _resolve_student(db, current_user)
+    return _get_student_transport_data(db, student.id)
+
+
+@router.get("/student/hostel")
+def get_current_student_hostel(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    student = _resolve_student(db, current_user)
+    return _get_student_hostel_data(db, student.id)
+
+
+@router.get("/student/library")
+def get_current_student_library(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    student = _resolve_student(db, current_user)
+    return _get_student_library_data(db, student.id)
+
+
+# Parent Portal Routes
+@router.get("/parent/child/{student_id}/transport")
+@router.get("/parent/children/{student_id}/transport")
+def get_parent_child_transport(
+    student_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    student = _resolve_student(db, current_user, student_id=student_id)
+    return _get_student_transport_data(db, student.id)
+
+
+@router.get("/parent/child/{student_id}/hostel")
+@router.get("/parent/children/{student_id}/hostel")
+def get_parent_child_hostel(
+    student_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    student = _resolve_student(db, current_user, student_id=student_id)
+    return _get_student_hostel_data(db, student.id)
+
+
+@router.get("/parent/child/{student_id}/library")
+@router.get("/parent/children/{student_id}/library")
+def get_parent_child_library(
+    student_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    student = _resolve_student(db, current_user, student_id=student_id)
+    return _get_student_library_data(db, student.id)
+
