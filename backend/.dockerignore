@@ -1,0 +1,41 @@
+# Git & CI/CD
+.git
+.gitignore
+.github
+
+# Python environment & caches
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+tests/
+
+# Sensitive data, databases, and local artifacts
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+school_erp*.db
+school_erp_backup*.db
+backups/
+scratch/
+uploads/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+

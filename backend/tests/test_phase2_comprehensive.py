@@ -169,7 +169,7 @@ def test_student_enrollment_and_transfer():
     class_1 = [c for c in classes if "Class 1" in c["name"]][0]
     class_2 = [c for c in classes if "Class 2" in c["name"]][0]
     sec_1 = class_1["sections"][0]["id"]
-    sec_2 = class_2["sections"][0]["id"]
+    sec_2 = class_2["sections"][1]["id"] if len(class_2["sections"]) > 1 else class_2["sections"][0]["id"]
 
     # 3.1 Register student with full Phase 2 profile
     import uuid
@@ -319,7 +319,7 @@ def test_admissions_pipeline_complete_workflow():
     ay_id = years[0]["id"]
     classes = client.get("/api/v1/classes", headers=headers).json()
     target_cls = [c for c in classes if "Class 6" in c["name"]][0]
-    sec_id = target_cls["sections"][0]["id"]
+    sec_id = target_cls["sections"][1]["id"] if len(target_cls["sections"]) > 1 else target_cls["sections"][0]["id"]
 
     # 5.1 Submit multi-step admission application
     application_payload = {

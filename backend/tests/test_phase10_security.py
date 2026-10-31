@@ -304,3 +304,49 @@ def test_backup_api_rbac_and_endpoints():
     assert sim_api_res.status_code == 200
     assert sim_api_res.json()["success"] is True
 
+
+# ==============================================================================
+# 12. Secure File Storage & Path Traversal Defense Tests
+# ==============================================================================
+def test_secure_storage_upload_and_traversal_defense():
+    import io
+    from app.services.storage_service import storage_service
+
+    admin_token = get_admin_token()
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    # 1. Successful upload of valid document (PDF)
+    fake_pdf = io.BytesIO(b"%PDF-1.4 test document content for school erp")
+    files = {"file": ("student_admission_doc.pdf", fake_pdf, "application/pdf")}
+    data = {"category": "admission_docs"}
+
+    res = client.post("/api/v1/storage/upload", headers=headers, files=files, data=data)
+    assert res.status_code == 201
+    file_info = res.json()
+    assert file_info["category"] == "admission_docs"
+    assert file_info["mime_type"] == "application/pdf"
+    assert "relative_url" in file_info
+
+    rel_url = file_info["relative_url"]
+
+    # 2. Retrieve the file with authenticated user -> 200 OK
+    fetch_res = client.get(rel_url, headers=headers)
+    assert fetch_res.status_code == 200
+    assert fetch_res.headers.get("content-type") == "application/pdf"
+    assert fetch_res.content.startswith(b"%PDF-1.4")
+
+    # 3. Unauthenticated request -> 401 Unauthorized
+    unauth_res = client.get(rel_url)
+    assert unauth_res.status_code == 401
+
+    # 4. Path traversal attempt -> rejected
+    traversal_res = client.get("/api/v1/storage/../../school_erp.db", headers=headers)
+    assert traversal_res.status_code in (400, 404)
+
+    # 5. Unsupported file format -> 415 Unsupported Media Type
+    fake_exe = io.BytesIO(b"MZ executable content")
+    bad_files = {"file": ("malware.exe", fake_exe, "application/x-msdownload")}
+    bad_res = client.post("/api/v1/storage/upload", headers=headers, files=bad_files, data=data)
+    assert bad_res.status_code == 415
+
+

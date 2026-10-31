@@ -1,0 +1,58 @@
+# ==============================================================================
+# MM School Management System (School ERP) — Docker Compose (Base / Development)
+# ==============================================================================
+version: "3.8"
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: school_erp_backend_dev
+    restart: unless-stopped
+    environment:
+      - ENVIRONMENT=development
+      - DATABASE_URL=sqlite:////app/school_erp.db
+      - SECRET_KEY=super-secret-jwt-key-school-erp-2026-production-ready
+      - UPLOAD_DIR=/app/uploads
+      - BACKUP_DIR=/app/backups
+    volumes:
+      - ./backend/school_erp.db:/app/school_erp.db
+      - backend_uploads:/app/uploads
+      - backend_backups:/app/backups
+    ports:
+      - "8000:8000"
+    networks:
+      - school_erp_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: school_erp_frontend_dev
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=/api/v1
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - school_erp_net
+
+networks:
+  school_erp_net:
+    driver: bridge
+
+volumes:
+  backend_uploads:
+  backend_backups:
+
