@@ -164,9 +164,13 @@ def submit_application(
     db: Session = Depends(get_db)
 ):
     school_id = get_user_school_id(current_user, db)
-    total_count = db.query(AdmissionApplication).filter(AdmissionApplication.school_id == school_id).count() + 1
+    base_count = db.query(AdmissionApplication).filter(AdmissionApplication.school_id == school_id).count() + 1
     year = datetime.now().year
-    app_no = f"ADM-{year}-{total_count:04d}"
+    app_no = f"ADM-{year}-{base_count:04d}"
+    offset = 0
+    while db.query(AdmissionApplication).filter(AdmissionApplication.application_number == app_no).first():
+        offset += 1
+        app_no = f"ADM-{year}-{(base_count + offset):04d}"
 
     app_record = AdmissionApplication(
         school_id=school_id,
@@ -415,11 +419,18 @@ def convert_to_enrollment(
                     detail=f"Section '{sec.name}' is already at full capacity ({sec.capacity})."
                 )
 
-    # Create Student
+    # Create Student (collision-safe IDs)
     total_count = db.query(Student).filter(Student.school_id == school_id).count() + 1
     year = datetime.now().year
     student_id = f"STU{year}-{total_count:04d}"
-    adm_no = f"ADM-{year}-{random.randint(1000, 9999)}"
+    adm_no = None
+    for _ in range(20):
+        candidate = f"ADM-{year}-{random.randint(1000, 9999)}"
+        if not db.query(Student).filter(Student.admission_number == candidate).first():
+            adm_no = candidate
+            break
+    if not adm_no:
+        adm_no = f"ADM-{year}-{int(time.time() * 1000) % 1000000:06d}"
 
     student = Student(
         school_id=school_id,

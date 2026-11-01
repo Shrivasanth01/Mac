@@ -1,21 +1,13 @@
 import time
+import uuid
 import logging
 from typing import Callable
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response, JSONResponse
 from app.core.config import settings
-
-logger = logging.getLogger("school_erp.security")
-logger.setLevel(logging.INFO)
-if not logger.handlers:
-    handler = logging.StreamHandler()
-    formatter = logging.Formatter(
-        "[%(asctime)s] [%(levelname)s] [SECURITY] %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S"
-    )
-    handler.setFormatter(formatter)
-    logger.addHandler(handler)
+from app.core.logging_config import logger, request_id_var, redact_sensitive_data
+from app.core.metrics import metrics_collector
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -83,8 +75,10 @@ class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
 
 class StructuredLoggingMiddleware(BaseHTTPMiddleware):
     """
-    Structured request audit logger recording access duration, endpoint paths,
-    and HTTP response status without leaking authorization tokens or sensitive data.
+    Enterprise-grade request audit logger & metrics collector:
+    - Generates / propagates unique X-Request-ID for distributed tracing
+    - Tracks API throughput, errors, and latencies in real time
+    - Redacts authorization tokens, credentials, and sensitive parameters
     """
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
         start_time = time.time()
@@ -92,21 +86,55 @@ class StructuredLoggingMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         method = request.method
 
+        # 1. Assign or propagate correlation Request ID
+        incoming_req_id = request.headers.get("X-Request-ID")
+        req_id = incoming_req_id if incoming_req_id else uuid.uuid4().hex[:16]
+        request.state.request_id = req_id
+        token_ctx = request_id_var.set(req_id)
+
         try:
             response = await call_next(request)
             duration_ms = round((time.time() - start_time) * 1000, 2)
-            
-            # Log non-healthcheck queries or slow requests
-            if not path.endswith("/health"):
-                log_msg = f"{method} {path} -> {response.status_code} ({duration_ms}ms) [IP: {client_ip}]"
-                if response.status_code >= 400:
+
+            # 2. Inject X-Request-ID into response header
+            response.headers["X-Request-ID"] = req_id
+
+            # 3. Update real-time system metrics
+            metrics_collector.record_request(
+                method=method,
+                path=path,
+                status_code=response.status_code,
+                duration_ms=duration_ms,
+                request_id=req_id,
+                client_ip=client_ip
+            )
+
+            # 4. Structured audit logging (skips noisy static health probes)
+            if not path.endswith("/health") and not path.endswith("/ready") and not path.endswith("/nginx-health"):
+                safe_query = redact_sensitive_data(str(request.query_params)) if request.query_params else ""
+                query_info = f"?{safe_query}" if safe_query else ""
+                log_msg = f"{method} {path}{query_info} -> {response.status_code} ({duration_ms}ms) [IP: {client_ip}]"
+                if response.status_code >= 500:
+                    logger.error(log_msg)
+                elif response.status_code >= 400:
                     logger.warning(log_msg)
                 else:
                     logger.info(log_msg)
-                    
+
             return response
         except Exception as exc:
             duration_ms = round((time.time() - start_time) * 1000, 2)
-            logger.error(f"UNHANDLED ERROR: {method} {path} ({duration_ms}ms) [IP: {client_ip}]: {str(exc)}")
+            metrics_collector.record_request(
+                method=method,
+                path=path,
+                status_code=500,
+                duration_ms=duration_ms,
+                request_id=req_id,
+                client_ip=client_ip,
+                error_detail=str(exc)
+            )
+            logger.error(f"UNHANDLED EXCEPTION on {method} {path} ({duration_ms}ms) [IP: {client_ip}]: {str(exc)}", exc_info=True)
             raise exc
+        finally:
+            request_id_var.reset(token_ctx)
 

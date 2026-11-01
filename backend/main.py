@@ -4,11 +4,13 @@ from fastapi.responses import RedirectResponse, JSONResponse
 from contextlib import asynccontextmanager
 from sqlalchemy import text
 import uvicorn
+import os
 import time
 import logging
 import traceback
 from app.core.config import settings
 from app.core.database import SessionLocal
+from app.core.logging_config import setup_centralized_logging, logger
 from app.core.middleware import (
     SecurityHeadersMiddleware,
     RequestSizeLimitMiddleware,
@@ -17,12 +19,15 @@ from app.core.middleware import (
 from app.db.seed import init_db
 from app.api.v1.api import api_router
 
+# Initialize centralized logging
+setup_centralized_logging()
+
 def ensure_db_initialized():
     db = SessionLocal()
     try:
         init_db(db)
     except Exception as e:
-        print(f"Database initialization error: {e}")
+        logger.error(f"Database initialization error: {e}")
     finally:
         db.close()
 
@@ -74,18 +79,23 @@ else:
 # 5. Global Unhandled Exception Handler (Sanitizes stack traces in production)
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
-    logger = logging.getLogger("school_erp.security")
+    req_id = getattr(request.state, "request_id", "unknown")
     logger.error(
-        f"Unhandled error on {request.method} {request.url.path}: {exc}\n{traceback.format_exc()}"
+        f"Unhandled error on {request.method} {request.url.path} [req:{req_id}]: {exc}\n{traceback.format_exc()}"
     )
     if settings.ENVIRONMENT == "production":
         return JSONResponse(
             status_code=500,
-            content={"detail": "An internal server error occurred. Please contact the system administrator."}
+            content={
+                "detail": "An internal server error occurred. Please contact the system administrator.",
+                "incident_id": req_id
+            },
+            headers={"X-Request-ID": req_id}
         )
     return JSONResponse(
         status_code=500,
-        content={"detail": str(exc), "type": type(exc).__name__}
+        content={"detail": str(exc), "type": type(exc).__name__, "incident_id": req_id},
+        headers={"X-Request-ID": req_id}
     )
 
 # Include Main API Router
@@ -101,6 +111,7 @@ def root():
         "api_v1": "/api/v1"
     }
 
+@app.get("/health")
 @app.get("/api/health")
 @app.get("/api/v1/health")
 def health_check():
@@ -138,6 +149,57 @@ def health_check():
                 "error": db_error
             }
         }
+    )
+
+@app.get("/ready")
+@app.get("/api/ready")
+@app.get("/api/v1/ready")
+def readiness_probe():
+    """
+    Readiness probe for container orchestration:
+    Verifies database connection, upload storage write capability, and backup directory.
+    """
+    checks = {}
+    is_ready = True
+
+    # 1. Database readiness
+    db = SessionLocal()
+    try:
+        db.execute(text("SELECT 1"))
+        checks["database"] = "ready"
+    except Exception as e:
+        checks["database"] = f"unready: {str(e)}"
+        is_ready = False
+    finally:
+        db.close()
+
+    # 2. Upload storage write access
+    try:
+        upload_dir = settings.UPLOAD_DIR
+        os.makedirs(upload_dir, exist_ok=True)
+        test_file = os.path.join(upload_dir, ".readiness_probe")
+        with open(test_file, "w") as f:
+            f.write("probe")
+        if os.path.exists(test_file):
+            os.remove(test_file)
+        checks["storage"] = "ready"
+    except Exception as e:
+        checks["storage"] = f"unready: {str(e)}"
+        is_ready = False
+
+    # 3. Backup directory access
+    try:
+        backup_dir = settings.BACKUP_DIR
+        os.makedirs(backup_dir, exist_ok=True)
+        checks["backups"] = "ready"
+    except Exception as e:
+        checks["backups"] = f"unready: {str(e)}"
+        is_ready = False
+
+    status_code = 200 if is_ready else 503
+    return JSONResponse(
+        status_code=status_code,
+        content={"status": "ready" if is_ready else "unready", "checks": checks}
     )
 
 if __name__ == "__main__":

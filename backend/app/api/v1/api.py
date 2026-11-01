@@ -32,6 +32,7 @@ from app.api.v1.endpoints import (
     reports,
     backup,
     storage,
+    monitoring,
 )
 
 api_router = APIRouter()
@@ -105,9 +106,10 @@ api_router.include_router(inventory.router, prefix="/inventory", tags=["Inventor
 api_router.include_router(reports.router, prefix="/reports", tags=["Analytics & Reports"])
 api_router.include_router(reports.router, prefix="/analytics", tags=["Analytics & Reports (Alias)"])
 
-# Phase 10 Endpoints — Production Security & Automated Backups
+# Phase 10 Endpoints — Production Security, Backups & Observability
 api_router.include_router(backup.router, prefix="/backups", tags=["Backups & Disaster Recovery"])
 api_router.include_router(storage.router, prefix="/storage", tags=["Secure Storage"])
+api_router.include_router(monitoring.router, prefix="/monitoring", tags=["Monitoring & Observability"])
 
 
 

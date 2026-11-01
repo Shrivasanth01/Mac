@@ -149,11 +149,20 @@ def register_student(
 ):
     school_id = current_user.school_id or 1
 
-    # Generate Student ID & Admission number
+    # Generate Student ID & Admission number (collision-safe)
     total_count = db.query(Student).filter(Student.school_id == school_id).count() + 1
     year_prefix = datetime.now().year
     student_id = f"STU{year_prefix}-{total_count:04d}"
-    admission_number = f"ADM-{year_prefix}-{random.randint(1000, 9999)}"
+    
+    # Ensure unique admission_number
+    admission_number = None
+    for _ in range(20):
+        candidate = f"ADM-{year_prefix}-{random.randint(1000, 9999)}"
+        if not db.query(Student).filter(Student.admission_number == candidate).first():
+            admission_number = candidate
+            break
+    if not admission_number:
+        admission_number = f"ADM-{year_prefix}-{int(time.time() * 1000) % 1000000:06d}"
 
     # Validate mandatory dates
     if data.date_of_birth >= date.today():

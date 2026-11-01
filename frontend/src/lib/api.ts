@@ -1830,6 +1830,14 @@ export const api = {
     }),
   getMessageRecipients: () =>
     fetchAPI<{ id: number; name: string; role: string; email: string }[]>("/messages/recipients"),
+
+  // Phase 10.4: Monitoring & Observability
+  getSystemMonitoringStatus: () =>
+    fetchAPI<SystemObservabilityData>("/monitoring/system-status"),
+  runDbIntegrityCheck: () =>
+    fetchAPI<{ engine: string; integrity: string; is_healthy: boolean }>("/monitoring/db-integrity-check", {
+      method: "POST",
+    }),
 };
 
 // Phase 3 Types
@@ -4280,6 +4288,90 @@ export const reportsApi = {
     window.URL.revokeObjectURL(url);
   },
 };
+
+export const monitoringApi = {
+  getStatus: () => fetchAPI<SystemObservabilityData>("/monitoring/system-status"),
+  runIntegrityCheck: () =>
+    fetchAPI<{ engine: string; integrity: string; is_healthy: boolean }>("/monitoring/db-integrity-check", {
+      method: "POST",
+    }),
+};
+
+export interface SystemObservabilityData {
+  service: string;
+  version: string;
+  environment: string;
+  uptime: string;
+  uptime_seconds: number;
+  api_metrics: {
+    total_requests: number;
+    successful_requests: number;
+    client_errors_4xx: number;
+    server_errors_5xx: number;
+    error_rate_percentage: number;
+    server_error_rate_percentage: number;
+    latency_ms: {
+      average: number;
+      min: number;
+      max: number;
+      p95: number;
+    };
+    slow_requests_count: number;
+    top_endpoints: Record<string, number>;
+    requests_by_status: Record<string, number>;
+    recent_slow_requests: Array<{
+      timestamp: string;
+      request_id: string;
+      method: string;
+      path: string;
+      status_code: number;
+      duration_ms: number;
+      client_ip: string;
+    }>;
+    recent_errors: Array<{
+      timestamp: string;
+      request_id: string;
+      method: string;
+      path: string;
+      status_code: number;
+      duration_ms: number;
+      client_ip: string;
+      error_detail?: string;
+    }>;
+    recent_warnings: Array<{
+      timestamp: string;
+      message: string;
+      context?: Record<string, any>;
+    }>;
+  };
+  database: {
+    status: string;
+    engine: string;
+    ping_latency_ms: number;
+    pool?: Record<string, any>;
+  };
+  storage: {
+    total_files: number;
+    size_mb: number;
+  };
+  latest_backup?: {
+    filename: string;
+    created_at: string;
+    file_size_mb: number;
+    sha256: string;
+    status: string;
+  };
+  active_alerts: Array<{
+    alert_key: string;
+    severity: string;
+    title: string;
+    message: string;
+    triggered_at: string;
+    status: string;
+  }>;
+  alerts_count: number;
+}
+
 
 
 
