@@ -1,0 +1,45 @@
+# Byte-compiled / optimized / cache files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environments
+venv/
+env/
+.env.local
+.env.*.local
+
+# Next.js build output
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Node modules
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Database WAL and temporary files (preserves main school_erp.db)
+*.db-shm
+*.db-wal
+
+# Log files
+*.log
+backend/logs/*.log
+backend/logs/*.log.*
+
+# OS and Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
