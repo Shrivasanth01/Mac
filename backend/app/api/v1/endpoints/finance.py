@@ -95,26 +95,46 @@ refunds_router = APIRouter()
 finance_router = APIRouter()
 
 
-# --- Helper Generators ---
+# --- Helper Generators (Collision-Safe Sequence Number Generation) ---
 def generate_invoice_number(db: Session, school_id: int) -> str:
     year_str = str(date.today().year)
     count = db.query(Invoice).filter(Invoice.school_id == school_id).count() + 1
-    return f"INV-{year_str}-{count:04d}"
+    num = f"INV-{year_str}-{count:04d}"
+    offset = 0
+    while db.query(Invoice).filter(Invoice.invoice_number == num).first():
+        offset += 1
+        num = f"INV-{year_str}-{(count + offset):04d}"
+    return num
 
 def generate_receipt_number(db: Session, school_id: int) -> str:
     year_str = str(date.today().year)
     count = db.query(Payment).filter(Payment.school_id == school_id).count() + 1
-    return f"REC-{year_str}-{count:04d}"
+    num = f"REC-{year_str}-{count:04d}"
+    offset = 0
+    while db.query(Payment).filter(Payment.receipt_number == num).first():
+        offset += 1
+        num = f"REC-{year_str}-{(count + offset):04d}"
+    return num
 
 def generate_voucher_number(db: Session, school_id: int) -> str:
     year_str = str(date.today().year)
     count = db.query(Expense).filter(Expense.school_id == school_id).count() + 1
-    return f"EXP-{year_str}-{count:04d}"
+    num = f"EXP-{year_str}-{count:04d}"
+    offset = 0
+    while db.query(Expense).filter(Expense.voucher_number == num).first():
+        offset += 1
+        num = f"EXP-{year_str}-{(count + offset):04d}"
+    return num
 
 def generate_refund_number(db: Session, school_id: int) -> str:
     year_str = str(date.today().year)
     count = db.query(RefundRequest).filter(RefundRequest.school_id == school_id).count() + 1
-    return f"REF-{year_str}-{count:04d}"
+    num = f"REF-{year_str}-{count:04d}"
+    offset = 0
+    while db.query(RefundRequest).filter(RefundRequest.refund_number == num).first():
+        offset += 1
+        num = f"REF-{year_str}-{(count + offset):04d}"
+    return num
 
 
 # =====================================================================
@@ -1953,7 +1973,16 @@ def verify_gateway_payment(
 async def gateway_webhook(request: Request, db: Session = Depends(get_db)):
     body_bytes = await request.body()
     signature = request.headers.get("X-Razorpay-Signature", "")
-    secret = os.getenv("RAZORPAY_WEBHOOK_SECRET", "dummy_webhook_secret")
+    secret = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
+
+    # Cryptographic HMAC-SHA256 signature verification (prevents webhook spoofing)
+    if secret and secret != "dummy_webhook_secret":
+        expected_sig = hmac.new(secret.encode("utf-8"), body_bytes, hashlib.sha256).hexdigest()
+        if not signature or not hmac.compare_digest(expected_sig, signature):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid or forged webhook signature"
+            )
 
     # Idempotency tracking
     try:

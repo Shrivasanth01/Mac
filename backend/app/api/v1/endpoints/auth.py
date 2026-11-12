@@ -26,6 +26,9 @@ from app.services.audit_service import log_activity
 
 router = APIRouter()
 
+# Single-use revocation registry for password reset tokens
+_used_password_reset_tokens = set()
+
 @router.post("/login", response_model=Token)
 def login(
     req: LoginRequest,
@@ -222,6 +225,13 @@ def reset_password(
     request: Request,
     db: Session = Depends(get_db)
 ):
+    token_sig = req.token.split(".")[-1] if "." in req.token else req.token
+    if token_sig in _used_password_reset_tokens:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password reset token has already been redeemed and cannot be reused"
+        )
+
     user_id = verify_password_reset_token(req.token)
     if not user_id:
         raise HTTPException(
@@ -244,6 +254,7 @@ def reset_password(
         )
         
     user.hashed_password = get_password_hash(req.new_password)
+    _used_password_reset_tokens.add(token_sig)
     db.commit()
     
     log_activity(

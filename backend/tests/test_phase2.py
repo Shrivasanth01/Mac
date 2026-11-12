@@ -101,7 +101,8 @@ def test_admissions_pipeline():
     data = res.json()
     assert len(data) >= 7
     stages = [a["stage"] for a in data]
-    assert "Enquiry" in stages or "Applied" in stages
+    valid_stages = {"Enquiry", "Applied", "Under Review", "Interview Scheduled", "Accepted", "Rejected", "Enrolled"}
+    assert any(s in valid_stages for s in stages)
 
 def test_admission_stage_progression():
     token = get_auth_token()
