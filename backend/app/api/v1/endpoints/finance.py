@@ -642,22 +642,29 @@ def get_invoices_impl(
         .filter(Invoice.school_id == school_id, Invoice.is_deleted == False)
     )
 
-    # Role-based restriction: Parents and Students can only see their children/own invoices
+    # Role-based restriction: Parents and Students can only see their children/own invoices; non-finance roles forbidden
     role_slugs = get_user_role_slugs(current_user)
-    if "parent" in role_slugs:
-        # Find children
-        guardian = db.query(Guardian).filter(Guardian.user_id == current_user.id).first()
-        if guardian:
-            child_ids = [c.id for c in guardian.students]
-            query = query.filter(Invoice.student_id.in_(child_ids))
+    allowed_finance_roles = ["super_admin", "school_admin", "principal", "vice_principal", "accountant"]
+    if not any(r in allowed_finance_roles for r in role_slugs):
+        if "parent" in role_slugs:
+            # Find children
+            guardian = db.query(Guardian).filter(Guardian.user_id == current_user.id).first()
+            if guardian:
+                child_ids = [c.id for c in guardian.students]
+                query = query.filter(Invoice.student_id.in_(child_ids))
+            else:
+                return []
+        elif "student" in role_slugs:
+            student = db.query(Student).filter(Student.user_id == current_user.id).first()
+            if student:
+                query = query.filter(Invoice.student_id == student.id)
+            else:
+                return []
         else:
-            return []
-    elif "student" in role_slugs:
-        student = db.query(Student).filter(Student.user_id == current_user.id).first()
-        if student:
-            query = query.filter(Invoice.student_id == student.id)
-        else:
-            return []
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied: You do not have permissions to access financial invoices"
+            )
 
     if student_id:
         query = query.filter(Invoice.student_id == student_id)
@@ -990,6 +997,21 @@ def get_invoice_detail(
     if not inv:
         raise HTTPException(status_code=404, detail="Invoice not found")
 
+    role_slugs = get_user_role_slugs(current_user)
+    allowed_finance_roles = ["super_admin", "school_admin", "principal", "vice_principal", "accountant"]
+    if not any(r in allowed_finance_roles for r in role_slugs):
+        if "parent" in role_slugs:
+            guardian = db.query(Guardian).filter(Guardian.user_id == current_user.id, Guardian.is_deleted == False).first()
+            is_child_inv = guardian and any(c.id == inv.student_id for c in guardian.students)
+            if not is_child_inv:
+                raise HTTPException(status_code=403, detail="Access denied: Not authorized to view this invoice")
+        elif "student" in role_slugs:
+            student = db.query(Student).filter(Student.user_id == current_user.id, Student.is_deleted == False).first()
+            if not student or student.id != inv.student_id:
+                raise HTTPException(status_code=403, detail="Access denied: Not authorized to view this invoice")
+        else:
+            raise HTTPException(status_code=403, detail="Access denied: Not authorized to view financial records")
+
     return InvoiceOut(
         id=inv.id,
         school_id=inv.school_id,
@@ -1060,6 +1082,21 @@ def issue_invoice(
     inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.school_id == school_id).first()
     if not inv:
         raise HTTPException(status_code=404, detail="Invoice not found")
+
+    role_slugs = get_user_role_slugs(current_user)
+    allowed_finance_roles = ["super_admin", "school_admin", "principal", "vice_principal", "accountant"]
+    if not any(r in allowed_finance_roles for r in role_slugs):
+        if "parent" in role_slugs:
+            guardian = db.query(Guardian).filter(Guardian.user_id == current_user.id, Guardian.is_deleted == False).first()
+            is_child_inv = guardian and any(c.id == inv.student_id for c in guardian.students)
+            if not is_child_inv:
+                raise HTTPException(status_code=403, detail="Access denied: Not authorized to view this invoice")
+        elif "student" in role_slugs:
+            student = db.query(Student).filter(Student.user_id == current_user.id, Student.is_deleted == False).first()
+            if not student or student.id != inv.student_id:
+                raise HTTPException(status_code=403, detail="Access denied: Not authorized to view this invoice")
+        else:
+            raise HTTPException(status_code=403, detail="Access denied: Not authorized to view financial records")
     if inv.status not in ["Draft"]:
         raise HTTPException(status_code=400, detail=f"Cannot issue invoice with status '{inv.status}'")
 
@@ -1082,6 +1119,21 @@ def cancel_invoice(
     inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.school_id == school_id).first()
     if not inv:
         raise HTTPException(status_code=404, detail="Invoice not found")
+
+    role_slugs = get_user_role_slugs(current_user)
+    allowed_finance_roles = ["super_admin", "school_admin", "principal", "vice_principal", "accountant"]
+    if not any(r in allowed_finance_roles for r in role_slugs):
+        if "parent" in role_slugs:
+            guardian = db.query(Guardian).filter(Guardian.user_id == current_user.id, Guardian.is_deleted == False).first()
+            is_child_inv = guardian and any(c.id == inv.student_id for c in guardian.students)
+            if not is_child_inv:
+                raise HTTPException(status_code=403, detail="Access denied: Not authorized to view this invoice")
+        elif "student" in role_slugs:
+            student = db.query(Student).filter(Student.user_id == current_user.id, Student.is_deleted == False).first()
+            if not student or student.id != inv.student_id:
+                raise HTTPException(status_code=403, detail="Access denied: Not authorized to view this invoice")
+        else:
+            raise HTTPException(status_code=403, detail="Access denied: Not authorized to view financial records")
     if inv.paid_amount > 0:
         raise HTTPException(status_code=400, detail="Cannot cancel an invoice with recorded payments. Please process refunds first.")
 
@@ -1115,6 +1167,21 @@ def assess_late_fee(
     inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.school_id == school_id).first()
     if not inv:
         raise HTTPException(status_code=404, detail="Invoice not found")
+
+    role_slugs = get_user_role_slugs(current_user)
+    allowed_finance_roles = ["super_admin", "school_admin", "principal", "vice_principal", "accountant"]
+    if not any(r in allowed_finance_roles for r in role_slugs):
+        if "parent" in role_slugs:
+            guardian = db.query(Guardian).filter(Guardian.user_id == current_user.id, Guardian.is_deleted == False).first()
+            is_child_inv = guardian and any(c.id == inv.student_id for c in guardian.students)
+            if not is_child_inv:
+                raise HTTPException(status_code=403, detail="Access denied: Not authorized to view this invoice")
+        elif "student" in role_slugs:
+            student = db.query(Student).filter(Student.user_id == current_user.id, Student.is_deleted == False).first()
+            if not student or student.id != inv.student_id:
+                raise HTTPException(status_code=403, detail="Access denied: Not authorized to view this invoice")
+        else:
+            raise HTTPException(status_code=403, detail="Access denied: Not authorized to view financial records")
     if inv.status in ["Paid", "Cancelled"]:
         raise HTTPException(status_code=400, detail=f"Cannot assess late fee on invoice with status '{inv.status}'")
 
@@ -1157,6 +1224,21 @@ def waive_late_fee(
     inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.school_id == school_id).first()
     if not inv:
         raise HTTPException(status_code=404, detail="Invoice not found")
+
+    role_slugs = get_user_role_slugs(current_user)
+    allowed_finance_roles = ["super_admin", "school_admin", "principal", "vice_principal", "accountant"]
+    if not any(r in allowed_finance_roles for r in role_slugs):
+        if "parent" in role_slugs:
+            guardian = db.query(Guardian).filter(Guardian.user_id == current_user.id, Guardian.is_deleted == False).first()
+            is_child_inv = guardian and any(c.id == inv.student_id for c in guardian.students)
+            if not is_child_inv:
+                raise HTTPException(status_code=403, detail="Access denied: Not authorized to view this invoice")
+        elif "student" in role_slugs:
+            student = db.query(Student).filter(Student.user_id == current_user.id, Student.is_deleted == False).first()
+            if not student or student.id != inv.student_id:
+                raise HTTPException(status_code=403, detail="Access denied: Not authorized to view this invoice")
+        else:
+            raise HTTPException(status_code=403, detail="Access denied: Not authorized to view financial records")
     if inv.late_fee_amount <= 0:
         raise HTTPException(status_code=400, detail="Invoice has no late fee to waive.")
 

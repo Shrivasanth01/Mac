@@ -109,6 +109,14 @@ def list_students(
     db: Session = Depends(get_db)
 ):
     school_id = current_user.school_id or 1
+    user_roles = get_user_role_slugs(current_user)
+    if any(r in ["student", "parent"] for r in user_roles):
+        if not any(r in ["super_admin", "school_admin", "principal", "teacher", "accountant", "librarian", "transport_manager"] for r in user_roles):
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied: Students and parents must view student information through their designated portals"
+            )
+
     query = (
         db.query(Student)
         .options(
@@ -283,6 +291,27 @@ def get_student_details(
     )
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
+
+    user_roles = get_user_role_slugs(current_user)
+    if "student" in user_roles and not any(r in ["super_admin", "school_admin", "principal", "teacher"] for r in user_roles):
+        if student.user_id != current_user.id:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied: You are not authorized to view another student's record"
+            )
+    if "parent" in user_roles and not any(r in ["super_admin", "school_admin", "principal", "teacher"] for r in user_roles):
+        guardian = db.query(Guardian).filter(Guardian.user_id == current_user.id, Guardian.is_deleted == False).first()
+        is_linked = False
+        if guardian:
+            is_linked = db.query(StudentGuardian).filter(
+                StudentGuardian.student_id == student.id,
+                StudentGuardian.guardian_id == guardian.id
+            ).first() is not None
+        if not is_linked:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied: You are not authorized to view unrelated student records"
+            )
 
     return format_student_out(student)
 
