@@ -22,7 +22,12 @@ import {
   OutstandingReportData,
   ReconciliationReportData,
   ExpenseItemRecord,
+  SchoolData,
 } from "@/lib/api";
+import {
+  InstitutionalDocumentHeader,
+  InstitutionalDocumentFooter,
+} from "@/components/documents";
 import {
   Receipt,
   Plus,
@@ -130,6 +135,7 @@ export default function FeesManagementPage() {
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceItemRecord | null>(null);
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentItemRecord | null>(null);
   const [receiptDetail, setReceiptDetail] = useState<ReceiptDetailItem | null>(null);
+  const [schoolData, setSchoolData] = useState<SchoolData | null>(null);
 
   // Forms
   const [categoryForm, setCategoryForm] = useState({
@@ -257,6 +263,7 @@ export default function FeesManagementPage() {
         classRes,
         studRes,
         yearRes,
+        schoolRes,
       ] = await Promise.all([
         api.getFinanceDashboard().catch(() => null),
         api.getFeeCategories().catch(() => []),
@@ -269,6 +276,7 @@ export default function FeesManagementPage() {
         api.getClasses().catch(() => []),
         api.getStudents().catch(() => []),
         api.getAcademicYears().catch(() => []),
+        api.getCurrentSchool().catch(() => null),
       ]);
 
       if (dashRes) setDashboard(dashRes);
@@ -282,6 +290,7 @@ export default function FeesManagementPage() {
       setClasses(classRes || []);
       setStudents(studRes || []);
       setAcademicYears(yearRes || []);
+      setSchoolData(schoolRes);
 
       if (yearRes && yearRes.length > 0 && selectedAcademicYear === 0) {
         const cur = yearRes.find((y) => y.is_current) || yearRes[0];
@@ -3202,20 +3211,13 @@ export default function FeesManagementPage() {
 
               {/* Printable Receipt Canvas */}
               <div className="p-8 bg-white print:p-0 space-y-6">
-                <div className="text-center border-b-2 border-[#4A3325] pb-5">
-                  <div className="w-12 h-12 mx-auto rounded-xl bg-[#6F4E37] text-white flex items-center justify-center font-bold text-xl shadow-xs mb-2">
-                    <GraduationCap className="w-7 h-7 text-[#FAF8F5]" />
-                  </div>
-                  <h2 className="text-xl font-black text-[#29231F] tracking-tight uppercase">
-                    {receiptDetail?.school_name || "Delhi Public International School"}
-                  </h2>
-                  <p className="text-xs text-[#766B63] font-medium mt-0.5">
-                    CBSE Affiliated Institution • Sector 14, Dwarka, New Delhi - 110078
-                  </p>
-                  <div className="inline-block mt-3 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-[#E8DCCF] text-[#4A3325]">
-                    Official Fee Payment Receipt
-                  </div>
-                </div>
+                <InstitutionalDocumentHeader
+                  school={schoolData}
+                  documentTitle="Official Fee Payment Receipt"
+                  documentSubtitle="Treasury & Accounts Settlement Voucher"
+                  documentNumber={receiptDetail?.receipt_number || selectedReceipt?.receipt_number}
+                  date={receiptDetail?.receipt_date || selectedReceipt?.payment_date}
+                />
 
                 <div className="grid grid-cols-2 gap-4 text-xs bg-[#FAF8F5] p-4 rounded-xl border border-[#E7DED5]">
                   <div>
@@ -3269,21 +3271,11 @@ export default function FeesManagementPage() {
                   </div>
                 </div>
 
-                <div className="pt-6 border-t border-[#E7DED5] flex items-end justify-between text-xs">
-                  <div>
-                    <span className="text-[#766B63]">Cashier / Received By:</span>
-                    <div className="font-semibold text-[#29231F] mt-0.5">
-                      {receiptDetail?.cashier_name || selectedReceipt?.collected_by_name || "Bursar & Accounts Officer"}
-                    </div>
-                    <p className="text-[10px] text-[#766B63] mt-1">This is a system-generated authenticated receipt.</p>
-                  </div>
-                  <div className="text-center">
-                    <div className="w-24 border-b border-[#4A3325] mb-1"></div>
-                    <span className="text-[11px] font-bold text-[#4A3325] uppercase tracking-wider">
-                      Authorized Signatory
-                    </span>
-                  </div>
-                </div>
+                <InstitutionalDocumentFooter
+                  preparedBy={receiptDetail?.cashier_name || selectedReceipt?.collected_by_name || "Bursar & Accounts Officer"}
+                  signatoryTitle="Authorized Institutional Signatory"
+                  notes="This is an official computer-generated fee collection receipt issued by MM School ERP. System records are audited and reconciled according to standard institutional accounting standards."
+                />
               </div>
             </div>
           </div>

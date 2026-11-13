@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { School, Lock, User, Eye, EyeOff, ArrowRight, ShieldCheck, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Lock, User, Eye, EyeOff, ArrowRight, AlertCircle, Loader2, ShieldCheck } from "lucide-react";
 import { api, setStoredToken } from "@/lib/api";
+import { MMLogo } from "@/components/ui";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,8 +16,8 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username || !password) {
-      setError("Please enter both username and password");
+    if (!username.trim() || !password) {
+      setError("Please enter your username/email and security password");
       return;
     }
 
@@ -25,7 +26,7 @@ export default function LoginPage() {
 
     try {
       const res = await api.login({
-        username_or_email: username,
+        username_or_email: username.trim(),
         password: password,
       });
       setStoredToken(res.access_token);
@@ -41,6 +42,12 @@ export default function LoginPage() {
           router.push("/parent");
         } else if (roleSlugs.includes("teacher") || roleSlugs.includes("class_teacher")) {
           router.push("/teacher");
+        } else if (roleSlugs.includes("accountant")) {
+          router.push("/fees");
+        } else if (roleSlugs.includes("librarian")) {
+          router.push("/library");
+        } else if (roleSlugs.includes("transport_manager")) {
+          router.push("/transport");
         } else {
           router.push("/dashboard");
         }
@@ -48,7 +55,7 @@ export default function LoginPage() {
         router.push("/dashboard");
       }
     } catch (err: any) {
-      setError(err.message || "Failed to authenticate. Please verify your credentials.");
+      setError(err.message || "Authentication failed. Please verify your credentials.");
     } finally {
       setLoading(false);
     }
@@ -61,50 +68,44 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] flex flex-col justify-center items-center p-4">
-      <div className="w-full max-w-md">
-        {/* School Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex w-16 h-16 rounded-2xl bg-[#6F4E37] text-white items-center justify-center shadow-lg mb-4 ring-8 ring-[#E8DCCF]/50">
-            <School className="w-8 h-8 text-[#FAF8F5]" />
-          </div>
-          <h1 className="text-2xl font-bold text-[#29231F] tracking-tight">
-            Delhi Public Intl School
-          </h1>
-          <p className="text-xs uppercase tracking-widest text-[#766B63] font-semibold mt-1">
-            Enterprise School Management System
-          </p>
+    <div className="min-h-screen bg-[#F7F4EF] flex flex-col justify-center items-center p-4 selection:bg-[#76533E]/10 selection:text-[#33271F]">
+      <div className="w-full max-w-lg">
+        {/* Product Brand Header */}
+        <div className="mb-8">
+          <MMLogo variant="login" size="xl" />
         </div>
 
         {/* Login Card */}
-        <div className="bg-white rounded-2xl border border-[#E7DED5] shadow-sm p-8">
-          <div className="mb-6">
-            <h2 className="text-lg font-semibold text-[#29231F]">Sign In to Portal</h2>
-            <p className="text-xs text-[#766B63] mt-0.5">
-              Enter your authorized staff, teacher, or admin credentials.
+        <div className="bg-white rounded-3xl border border-[#D8C5B3] shadow-xs p-6 sm:p-8 transition-all">
+          <div className="mb-6 pb-4 border-b border-[#F7F4EF]">
+            <h2 className="text-base sm:text-lg font-semibold text-[#33271F] tracking-tight">
+              Institutional Single Sign-On
+            </h2>
+            <p className="text-xs text-[#7E6C60] mt-0.5 font-normal">
+              Sign in with your verified institutional account credentials.
             </p>
           </div>
 
           {error && (
-            <div className="mb-5 p-3 rounded-lg bg-[#B54747]/10 border border-[#B54747]/20 flex items-start gap-2.5 text-xs text-[#B54747]">
+            <div className="mb-5 p-3.5 rounded-2xl bg-[#FDE8E8] border border-[#F8B4B4] flex items-start gap-3 text-xs text-[#A83232]">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
+              <span className="font-medium leading-relaxed">{error}</span>
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#4A3325] mb-1.5">
+              <label className="block text-xs font-medium text-[#33271F] mb-1.5">
                 Username or Official Email
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-[#766B63] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <User className="w-4 h-4 text-[#A58A73] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="e.g. admin or admin@school.edu.in"
-                  className="w-full pl-10 pr-4 py-2.5 text-xs bg-[#FAF8F5] border border-[#E7DED5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6F4E37] text-[#29231F] placeholder-[#766B63]/60 transition-all"
+                  placeholder="e.g. admin or teacher"
+                  className="w-full pl-10 pr-4 py-2.5 text-xs bg-white border border-[#D8C5B3] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#76533E]/15 focus:border-[#76533E] text-[#33271F] placeholder-[#A58A73] transition-all"
                   required
                 />
               </div>
@@ -112,50 +113,40 @@ export default function LoginPage() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-[#4A3325]">
-                  Password
+                <label className="text-xs font-medium text-[#33271F]">
+                  Security Password
                 </label>
-                <a href="#" className="text-[11px] font-medium text-[#6F4E37] hover:underline">
-                  Forgot?
-                </a>
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#766B63] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-[#A58A73] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your security password"
-                  className="w-full pl-10 pr-10 py-2.5 text-xs bg-[#FAF8F5] border border-[#E7DED5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6F4E37] text-[#29231F] placeholder-[#766B63]/60 transition-all"
+                  className="w-full pl-10 pr-10 py-2.5 text-xs bg-white border border-[#D8C5B3] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#76533E]/15 focus:border-[#76533E] text-[#33271F] placeholder-[#A58A73] transition-all"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#766B63] hover:text-[#29231F]"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A58A73] hover:text-[#33271F] transition-colors"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs pt-1">
-              <label className="flex items-center gap-2 cursor-pointer text-[#766B63]">
-                <input type="checkbox" className="rounded border-[#E7DED5] text-[#6F4E37] focus:ring-[#6F4E37]" defaultChecked />
-                <span>Keep session active</span>
-              </label>
-              <span className="text-[11px] text-[#766B63]">v1.0.0 (Secure)</span>
-            </div>
-
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-2.5 px-4 bg-[#6F4E37] hover:bg-[#4A3325] text-white font-medium text-xs rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer"
+              className="w-full mt-3 py-2.5 px-4 bg-[#76533E] hover:bg-[#5F4231] active:scale-[0.99] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs hover:shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {loading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Verifying Credentials...</span>
+                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  <span>Authenticating Identity...</span>
                 </>
               ) : (
                 <>
@@ -166,73 +157,44 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Quick Demo Access Badges */}
-          <div className="mt-8 pt-6 border-t border-[#E7DED5]">
-            <p className="text-[11px] font-semibold text-[#766B63] uppercase tracking-wider mb-2.5 text-center">
-              Quick Role-Based Demonstration Login
+          {/* Quick Demo Access Badges across all 8 personas */}
+          <div className="mt-8 pt-6 border-t border-[#EBE3DA]">
+            <p className="text-[10px] font-semibold text-[#A58A73] uppercase tracking-wider mb-3 text-center">
+              Quick Demonstration Personas (Select to Auto-Fill)
             </p>
-            <div className="grid grid-cols-3 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => setDemoCredentials("admin", "admin123")}
-                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
-              >
-                <p className="font-semibold text-[#29231F] text-[11px]">Super Admin</p>
-                <p className="text-[10px] text-[#766B63]">admin / admin123</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDemoCredentials("teacher", "teacher123")}
-                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
-              >
-                <p className="font-semibold text-[#29231F] text-[11px]">Teacher Workspace</p>
-                <p className="text-[10px] text-[#766B63]">teacher / teacher123</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDemoCredentials("parent", "parent123")}
-                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
-              >
-                <p className="font-semibold text-[#29231F] text-[11px]">Parent Portal</p>
-                <p className="text-[10px] text-[#766B63]">parent / parent123</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDemoCredentials("student", "student123")}
-                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
-              >
-                <p className="font-semibold text-[#29231F] text-[11px]">Student Portal</p>
-                <p className="text-[10px] text-[#766B63]">student / student123</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDemoCredentials("principal", "principal123")}
-                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
-              >
-                <p className="font-semibold text-[#29231F] text-[11px]">Principal</p>
-                <p className="text-[10px] text-[#766B63]">principal / principal123</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDemoCredentials("accountant", "accountant123")}
-                className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all cursor-pointer"
-              >
-                <p className="font-semibold text-[#29231F] text-[11px]">Accountant</p>
-                <p className="text-[10px] text-[#766B63]">accountant / accountant123</p>
-              </button>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              {[
+                { role: "School Admin", user: "admin", pwd: "admin123" },
+                { role: "Principal", user: "principal", pwd: "principal123" },
+                { role: "Teacher", user: "teacher", pwd: "teacher123" },
+                { role: "Student", user: "student", pwd: "student123" },
+                { role: "Parent", user: "parent", pwd: "parent123" },
+                { role: "Finance Admin", user: "accountant", pwd: "accountant123" },
+                { role: "Librarian", user: "librarian", pwd: "librarian123" },
+                { role: "Transport Mgr", user: "transport_admin", pwd: "transport123" },
+              ].map((p, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setDemoCredentials(p.user, p.pwd)}
+                  className="p-2 rounded-xl bg-[#F7F4EF] border border-[#D8C5B3]/60 hover:border-[#76533E] text-left hover:bg-white transition-all cursor-pointer"
+                >
+                  <p className="font-semibold text-[#33271F] text-[11px] truncate">{p.role}</p>
+                  <p className="text-[10px] text-[#7E6C60] font-mono">{p.user}</p>
+                </button>
+              ))}
             </div>
           </div>
         </div>
 
         {/* Footer info */}
-        <p className="text-center text-xs text-[#766B63] mt-6">
-          &copy; 2026 Delhi Public International School. All rights reserved.
-        </p>
+        <div className="text-center text-xs text-[#7E6C60] mt-6 flex flex-col items-center gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#2E6F40]" />
+            <span className="text-[11px]">Role-Based Access Control & Multi-Tenant Session Isolation</span>
+          </div>
+          <span className="text-[10px] text-[#A58A73]">MM Education Suite • Version 2.5 • Minimal Apple-Inspired</span>
+        </div>
       </div>
     </div>
   );

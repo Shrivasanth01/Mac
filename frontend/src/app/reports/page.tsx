@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { useToast } from "@/components/ui";
 import {
   reportsApi,
   ExecutiveAnalytics,
@@ -88,6 +89,7 @@ const CHART_COLORS = [
 ];
 
 export default function ReportsAnalyticsPage() {
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<
     "overview" | "academics" | "attendance" | "finance" | "student360" | "modules" | "exports"
   >("overview");
@@ -200,9 +202,10 @@ export default function ReportsAnalyticsPage() {
       // Refresh logs
       const updatedLogs = await reportsApi.getHistory(30);
       setReportLogs(updatedLogs);
+      toast.success(`${reportType.toUpperCase()} ${format} export generated successfully.`);
     } catch (err) {
       console.error("Export download failed", err);
-      alert("Export generation failed. Please try again.");
+      toast.error("Export generation failed. Please try again.");
     } finally {
       setDownloading(false);
     }
@@ -224,8 +227,10 @@ export default function ReportsAnalyticsPage() {
       });
       const updated = await reportsApi.getScheduledReports();
       setScheduledReports(updated);
+      toast.success("Automated report schedule created.");
     } catch (err) {
       console.error("Failed to create scheduled report", err);
+      toast.error("Failed to create scheduled report.");
     }
   };
 
@@ -234,8 +239,10 @@ export default function ReportsAnalyticsPage() {
       await reportsApi.toggleScheduledReport(id);
       const updated = await reportsApi.getScheduledReports();
       setScheduledReports(updated);
+      toast.info("Report schedule status updated.");
     } catch (err) {
       console.error("Failed to toggle schedule", err);
+      toast.error("Failed to update report schedule.");
     }
   };
 
@@ -244,8 +251,10 @@ export default function ReportsAnalyticsPage() {
     try {
       await reportsApi.deleteScheduledReport(id);
       setScheduledReports((prev) => prev.filter((s) => s.id !== id));
+      toast.success("Scheduled report removed.");
     } catch (err) {
       console.error("Failed to delete schedule", err);
+      toast.error("Failed to remove scheduled report.");
     }
   };
 

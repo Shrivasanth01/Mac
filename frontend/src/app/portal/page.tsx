@@ -10,7 +10,12 @@ import {
   StudentFeeStatementData,
   StudentProfileData,
   PortalAttendanceDetailData,
+  SchoolData,
 } from "@/lib/api";
+import {
+  InstitutionalDocumentHeader,
+  InstitutionalDocumentFooter,
+} from "@/components/documents";
 import {
   GraduationCap,
   Calendar,
@@ -48,6 +53,7 @@ export default function StudentPortalPage() {
   const [studentProfile, setStudentProfile] = useState<StudentProfileData | null>(null);
   const [selectedReceipt, setSelectedReceipt] = useState<any>(null);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const [schoolData, setSchoolData] = useState<SchoolData | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Active view tab: "homework" | "attendance" | "timetable" | "exams" | "notices" | "fees" | "profile"
@@ -96,15 +102,17 @@ export default function StudentPortalPage() {
   const loadStudentData = async () => {
     try {
       setLoading(true);
-      const [overviewData, attData, profData] = await Promise.all([
+      const [overviewData, attData, profData, school] = await Promise.all([
         api.getStudentPortalOverview().catch(() => null),
         api.getStudentAttendance().catch(() => null),
         api.getStudentProfile().catch(() => null),
+        api.getCurrentSchool().catch(() => null),
       ]);
 
       setOverview(overviewData);
       setAttendanceDetail(attData);
       setStudentProfile(profData);
+      setSchoolData(school);
 
       if (profData) {
         setEditPhone(profData.primary_phone || profData.phone || "");
@@ -1182,17 +1190,13 @@ export default function StudentPortalPage() {
               </div>
 
               <div className="p-8 bg-white print:p-0 space-y-6">
-                <div className="text-center border-b-2 border-[#4A3325] pb-5">
-                  <h2 className="text-xl font-black text-[#29231F] uppercase">
-                    Delhi Public International School
-                  </h2>
-                  <p className="text-xs text-[#766B63]">
-                    CBSE Affiliated Institution • Sector 14, Dwarka, New Delhi - 110078
-                  </p>
-                  <div className="inline-block mt-3 px-4 py-1 rounded-full text-xs font-bold uppercase bg-[#E8DCCF] text-[#4A3325]">
-                    Official Fee Payment Receipt
-                  </div>
-                </div>
+                <InstitutionalDocumentHeader
+                  school={schoolData}
+                  documentTitle="Fee Payment Receipt"
+                  documentSubtitle="Official Student Portal Payment Voucher"
+                  documentNumber={selectedReceipt.receipt_number}
+                  date={selectedReceipt.payment_date}
+                />
 
                 <div className="grid grid-cols-2 gap-4 text-xs bg-[#FAF8F5] p-4 rounded-xl border border-[#E7DED5]">
                   <div>
@@ -1220,6 +1224,12 @@ export default function StudentPortalPage() {
                   </div>
                   <span className="text-xs px-3 py-1 rounded-full font-bold bg-[#387A54] text-white">PAID IN FULL</span>
                 </div>
+
+                <InstitutionalDocumentFooter
+                  preparedBy="MM School ERP Student Finance System"
+                  signatoryTitle="Authorized Accounts Officer"
+                  notes="This is an official computer-generated student fee receipt issued via MM School ERP. Valid without physical signature when verified online."
+                />
               </div>
             </div>
           </div>

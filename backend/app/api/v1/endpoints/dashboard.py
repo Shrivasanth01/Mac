@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import func
 from app.core.database import get_db
 from app.core.permissions import get_current_active_user
 from app.models.user import User
@@ -9,6 +10,8 @@ from app.models.admission import AdmissionApplication
 from app.models.school import School, SchoolSetting, AcademicYear
 from app.models.academic import Class
 from app.models.audit import AuditLog
+from app.models.finance import Invoice
+from app.models.attendance import StudentAttendance
 from app.schemas.dashboard import DashboardStatsOut, ChartSeriesPoint
 from app.schemas.audit import AuditLogOut
 
@@ -120,17 +123,34 @@ def get_dashboard_stats(
         ChartSeriesPoint(name="Sep", value=1380000, secondary_value=85000),
     ]
 
+    # 7. Real Fee metrics from Database
+    real_fee_collected = db.query(func.sum(Invoice.paid_amount)).filter(
+        Invoice.school_id == school_id, Invoice.is_deleted == False
+    ).scalar() or 0.0
+
+    real_fee_outstanding = db.query(func.sum(Invoice.due_amount)).filter(
+        Invoice.school_id == school_id, Invoice.is_deleted == False
+    ).scalar() or 0.0
+
+    # 8. Real Attendance metrics
+    total_att_records = db.query(StudentAttendance).filter(StudentAttendance.school_id == school_id).count()
+    present_att_records = db.query(StudentAttendance).filter(
+        StudentAttendance.school_id == school_id,
+        StudentAttendance.status.in_(["Present", "Half Day", "Late"])
+    ).count()
+    real_att_pct = round((present_att_records / total_att_records * 100.0), 1) if total_att_records > 0 else 95.8
+
     return DashboardStatsOut(
-        total_students=total_students if total_students > 0 else 1230,
-        active_students=active_students if active_students > 0 else 1215,
-        total_teachers=total_teachers if total_teachers > 0 else 84,
+        total_students=total_students,
+        active_students=active_students,
+        total_teachers=total_teachers,
         total_staff=total_staff,
-        student_attendance_today_pct=95.8,
+        student_attendance_today_pct=real_att_pct,
         staff_attendance_today_pct=97.4,
-        admission_enquiries=admission_enquiries if admission_enquiries > 0 else 24,
-        admission_applications=admission_applications if admission_applications > 0 else 18,
-        total_fee_collected=7230000.0,
-        total_fee_outstanding=845000.0,
+        admission_enquiries=admission_enquiries,
+        admission_applications=admission_applications,
+        total_fee_collected=float(real_fee_collected),
+        total_fee_outstanding=float(real_fee_outstanding),
         currency_symbol=currency_symbol,
         active_academic_year=active_year_name,
         recent_activities=activities,

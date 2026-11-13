@@ -12,7 +12,12 @@ import {
   ParentProfileData,
   PortalAttendanceDetailData,
   SchoolMessageData,
+  SchoolData,
 } from "@/lib/api";
+import {
+  InstitutionalDocumentHeader,
+  InstitutionalDocumentFooter,
+} from "@/components/documents";
 import {
   UserCheck,
   GraduationCap,
@@ -57,6 +62,7 @@ export default function ParentPortalPage() {
   const [feeStatement, setFeeStatement] = useState<StudentFeeStatementData | null>(null);
   const [parentProfile, setParentProfile] = useState<ParentProfileData | null>(null);
   const [messages, setMessages] = useState<SchoolMessageData[]>([]);
+  const [schoolData, setSchoolData] = useState<SchoolData | null>(null);
 
   // Modals & Popups
   const [selectedReceipt, setSelectedReceipt] = useState<any>(null);
@@ -113,12 +119,13 @@ export default function ParentPortalPage() {
   const loadParentData = async () => {
     try {
       setLoading(true);
-      const [childList, annList, pProfile, msgList, recList] = await Promise.all([
+      const [childList, annList, pProfile, msgList, recList, currentSchool] = await Promise.all([
         api.getParentChildren().catch(() => []),
         api.getAnnouncements({ audience: "Parents" }).catch(() => []),
         api.getParentProfile().catch(() => null),
         api.getSchoolMessages().catch(() => []),
         api.getMessageRecipients().catch(() => []),
+        api.getCurrentSchool().catch(() => null),
       ]);
 
       setChildren(childList || []);
@@ -126,6 +133,7 @@ export default function ParentPortalPage() {
       setParentProfile(pProfile);
       setMessages(msgList || []);
       setRecipients(recList || []);
+      setSchoolData(currentSchool);
 
       if (pProfile) {
         setEditPhone(pProfile.phone || "");
@@ -294,7 +302,9 @@ export default function ParentPortalPage() {
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E8DCCF] text-[#4A3325]">
               Family Gateway & Parent Portal
             </span>
-            <span className="text-xs text-[#766B63]">• Delhi Public International School</span>
+            {schoolData?.name && (
+              <span className="text-xs text-[#766B63]">• {schoolData.name}</span>
+            )}
           </div>
           <h1 className="text-2xl font-bold text-[#29231F] tracking-tight mt-1">
             Parent & Guardian Academic Center
@@ -1436,17 +1446,13 @@ export default function ParentPortalPage() {
               </div>
 
               <div className="p-8 bg-white print:p-0 space-y-6">
-                <div className="text-center border-b-2 border-[#4A3325] pb-5">
-                  <h2 className="text-xl font-black text-[#29231F] uppercase">
-                    Delhi Public International School
-                  </h2>
-                  <p className="text-xs text-[#766B63]">
-                    CBSE Affiliated Institution • Sector 14, Dwarka, New Delhi - 110078
-                  </p>
-                  <div className="inline-block mt-3 px-4 py-1 rounded-full text-xs font-bold uppercase bg-[#E8DCCF] text-[#4A3325]">
-                    Official Parent Gateway Payment Receipt
-                  </div>
-                </div>
+                <InstitutionalDocumentHeader
+                  school={schoolData}
+                  documentTitle="Fee Payment Receipt"
+                  documentSubtitle="Official Parent Gateway Electronic Receipt"
+                  documentNumber={selectedReceipt.receipt_number}
+                  date={selectedReceipt.payment_date}
+                />
 
                 <div className="grid grid-cols-2 gap-4 text-xs bg-[#FAF8F5] p-4 rounded-xl border border-[#E7DED5]">
                   <div>
@@ -1482,6 +1488,12 @@ export default function ParentPortalPage() {
                   </div>
                   <span className="text-xs px-3 py-1 rounded-full font-bold bg-[#387A54] text-white">SETTLED IN FULL</span>
                 </div>
+
+                <InstitutionalDocumentFooter
+                  preparedBy="MM School ERP Parent Gateway"
+                  signatoryTitle="Accounts & Finance Officer"
+                  notes="This is an authentic computer-generated payment receipt issued via MM School ERP. All fees collected are credited directly to the institution's designated operating account."
+                />
               </div>
             </div>
           </div>

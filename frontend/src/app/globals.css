@@ -1,22 +1,65 @@
 @import "tailwindcss";
 
 :root {
+  /* Official MM Education Suite Brand Tokens */
+  --brand-walnut: #76533E;
+  --brand-walnut-hover: #5F4231;
+  --brand-walnut-active: #4E3424;
+  --brand-walnut-soft: #F2ECE7;
+  --bg-ivory: #F7F4EF;
+  --text-espresso: #33271F;
+  --text-muted: #7E6C60;
+  --text-subtle: #A58A73;
+  --sandstone: #D8C5B3;
+  --sandstone-light: #EBE3DA;
+  --sandstone-border: #D8C5B3;
+  --taupe-muted: #A58A73;
+  --white: #FFFFFF;
+
+  /* Legacy variable mappings for backward compatibility */
   --background: #FFFFFF;
-  --secondary-bg: #FAF8F5;
-  --main-brown: #6F4E37;
-  --dark-brown: #4A3325;
-  --light-brown: #B08968;
-  --accent-beige: #E8DCCF;
-  --border-color: #E7DED5;
-  --primary-text: #29231F;
-  --secondary-text: #766B63;
-  --success: #387A54;
-  --warning: #B7791F;
-  --error: #B54747;
-  --info: #567A9B;
+  --secondary-bg: #F7F4EF;
+  --main-brown: #76533E;
+  --dark-brown: #5F4231;
+  --light-brown: #A58A73;
+  --accent-beige: #D8C5B3;
+  --border-color: #EBE3DA;
+  --border-hover: #D8C5B3;
+  --primary-text: #33271F;
+  --secondary-text: #7E6C60;
+  --muted-text: #A58A73;
+
+  /* Semantic feedback tokens (Apple-refined) */
+  --success: #2E6F40;
+  --success-bg: #EDF7EE;
+  --success-border: #C3E6CB;
+
+  --warning: #9E6700;
+  --warning-bg: #FFF8E6;
+  --warning-border: #FFE29A;
+
+  --error: #A83232;
+  --error-bg: #FDE8E8;
+  --error-border: #F8B4B4;
+
+  --info: #2A5C8A;
+  --info-bg: #EBF3FA;
+  --info-border: #BFD7ED;
+
+  --disabled: #D0C7BD;
+  --disabled-text: #8C7F73;
 }
 
 @theme {
+  --color-brand-walnut: var(--brand-walnut);
+  --color-brand-walnut-hover: var(--brand-walnut-hover);
+  --color-brand-walnut-soft: var(--brand-walnut-soft);
+  --color-bg-ivory: var(--bg-ivory);
+  --color-text-espresso: var(--text-espresso);
+  --color-text-muted: var(--text-muted);
+  --color-sandstone: var(--sandstone);
+  --color-sandstone-light: var(--sandstone-light);
+  --color-taupe-muted: var(--taupe-muted);
   --color-primary-bg: var(--background);
   --color-secondary-bg: var(--secondary-bg);
   --color-main-brown: var(--main-brown);
@@ -24,8 +67,10 @@
   --color-light-brown: var(--light-brown);
   --color-accent-beige: var(--accent-beige);
   --color-border-subtle: var(--border-color);
+  --color-border-hover: var(--border-hover);
   --color-primary-text: var(--primary-text);
   --color-secondary-text: var(--secondary-text);
+  --color-muted-text: var(--muted-text);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-error: var(--error);
@@ -33,38 +78,244 @@
 }
 
 body {
-  background-color: var(--secondary-bg);
-  color: var(--primary-text);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  background-color: var(--bg-ivory);
+  color: var(--text-espresso);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom scrollbar for modern school administration UX */
+/* Numeric tabular styling */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Custom Apple-inspired minimal scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #FAF8F5;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D7CCC0;
+  background: #D8C5B3;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #B08968;
+  background: #A58A73;
 }
 
-/* Glass and subtle card styles */
-.card-premium {
+/* Apple-inspired Minimal Card */
+.card-premium, .card-minimal {
   background-color: #FFFFFF;
   border: 1px solid var(--border-color);
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 3px 0 rgba(111, 78, 55, 0.05), 0 1px 2px -1px rgba(111, 78, 55, 0.05);
-  transition: all 0.2s ease-in-out;
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px 0 rgba(51, 39, 31, 0.03), 0 1px 2px -1px rgba(51, 39, 31, 0.02);
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.card-premium:hover {
-  border-color: #D2C2B2;
-  box-shadow: 0 4px 6px -1px rgba(111, 78, 55, 0.08), 0 2px 4px -2px rgba(111, 78, 55, 0.05);
+.card-premium:hover, .card-minimal:hover {
+  border-color: var(--border-hover);
+  box-shadow: 0 4px 12px -2px rgba(51, 39, 31, 0.05), 0 2px 4px -2px rgba(51, 39, 31, 0.02);
+}
+
+.card-elevated {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 30px -8px rgba(51, 39, 31, 0.08), 0 4px 10px -4px rgba(51, 39, 31, 0.03);
+}
+
+/* Form input styling */
+.erp-input {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.8125rem;
+  background-color: #FFFFFF;
+  border: 1px solid var(--sandstone);
+  border-radius: 0.75rem;
+  color: var(--text-espresso);
+  transition: all 0.14s ease;
+}
+
+.erp-input:focus {
+  outline: none;
+  background-color: #FFFFFF;
+  border-color: var(--brand-walnut);
+  box-shadow: 0 0 0 3px rgba(118, 83, 62, 0.12);
+}
+
+.erp-input::placeholder {
+  color: #A58A73;
+}
+
+.erp-input:disabled {
+  background-color: #F7F4EF;
+  color: var(--disabled-text);
+  border-color: var(--disabled);
+  cursor: not-allowed;
+}
+
+/* Button styles */
+.erp-button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  background-color: var(--brand-walnut);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(51, 39, 31, 0.12);
+  transition: all 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.erp-button-primary:hover:not(:disabled) {
+  background-color: var(--brand-walnut-hover);
+  transform: translateY(-0.5px);
+  box-shadow: 0 3px 8px rgba(51, 39, 31, 0.16);
+}
+
+.erp-button-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.erp-button-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.erp-button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-espresso);
+  background-color: #FFFFFF;
+  border: 1px solid var(--sandstone);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(51, 39, 31, 0.02);
+  transition: all 0.14s ease;
+  cursor: pointer;
+}
+
+.erp-button-secondary:hover:not(:disabled) {
+  background-color: #F7F4EF;
+  border-color: var(--border-hover);
+  color: var(--text-espresso);
+}
+
+.erp-button-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Badge components (Apple-refined soft tints) */
+.badge-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  background-color: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+.badge-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  background-color: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid var(--warning-border);
+}
+
+.badge-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  background-color: var(--error-bg);
+  color: var(--error);
+  border: 1px solid var(--error-border);
+}
+
+.badge-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  background-color: var(--info-bg);
+  color: var(--info);
+  border: 1px solid var(--info-border);
+}
+
+.badge-neutral {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  background-color: var(--bg-ivory);
+  color: var(--text-espresso);
+  border: 1px solid var(--sandstone-light);
+}
+
+/* Professional Print Document Styles */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  
+  header, aside, nav, .no-print, button:not(.print-include) {
+    display: none !important;
+  }
+
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-document {
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    page-break-after: always;
+  }
+
+  .print-border {
+    border: 1px solid #000000 !important;
+  }
 }

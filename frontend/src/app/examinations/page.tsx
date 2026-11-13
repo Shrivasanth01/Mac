@@ -18,7 +18,9 @@ import {
   ResultCorrectionItem,
   ExaminationAnalyticsData,
   ScheduleConflictCheckResult,
+  SchoolData,
 } from "@/lib/api";
+import { InstitutionalDocumentHeader } from "@/components/documents";
 import {
   FileSpreadsheet,
   Plus,
@@ -58,6 +60,7 @@ import {
 } from "lucide-react";
 
 export default function ExaminationsPage() {
+  const [schoolData, setSchoolData] = useState<SchoolData | null>(null);
   const [exams, setExams] = useState<ExaminationItem[]>([]);
   const [classes, setClasses] = useState<ClassItem[]>([]);
   const [subjects, setSubjects] = useState<SubjectItem[]>([]);
@@ -186,18 +189,20 @@ export default function ExaminationsPage() {
   const loadInitialData = async () => {
     setLoading(true);
     try {
-      const [examList, clsList, subList, tchList, scales] = await Promise.all([
+      const [examList, clsList, subList, tchList, scales, currentSchool] = await Promise.all([
         api.getExaminations(),
         api.getClasses(),
         api.getSubjects(),
         api.getTeachers(),
         api.getGradingScales().catch(() => []),
+        api.getCurrentSchool().catch(() => null),
       ]);
       setExams(examList);
       setClasses(clsList);
       setSubjects(subList);
       setTeachers(tchList);
       setGradingScales(scales);
+      setSchoolData(currentSchool);
 
       if (examList.length > 0) {
         const targetExam = examList.find((e) => e.name.includes("Half-Yearly") || e.subject_count > 0) || examList[0];
@@ -2334,21 +2339,13 @@ export default function ExaminationsPage() {
 
               {/* Printable A4 CCE Container */}
               <div className="p-6 bg-white border-2 border-[#795548] rounded-xl shadow-xs space-y-5">
-                {/* Header Banner */}
-                <div className="text-center border-b-2 border-[#795548] pb-4">
-                  <div className="w-12 h-12 mx-auto rounded-xl bg-[#795548] text-white flex items-center justify-center font-bold text-xl shadow-sm mb-1.5">
-                    <Building className="w-6 h-6 text-[#FAF8F5]" />
-                  </div>
-                  <h2 className="text-xl font-bold tracking-tight text-[#4E342E] uppercase">
-                    Delhi Public International School
-                  </h2>
-                  <p className="text-xs font-medium text-[#766B63]">
-                    Affiliated to CBSE, New Delhi • Affiliation No: 2730124 • School Code: 88021
-                  </p>
-                  <div className="mt-2 inline-block px-4 py-1 rounded-full bg-[#795548] text-white text-xs font-bold uppercase tracking-wider">
-                    Continuous & Comprehensive Evaluation Report Card
-                  </div>
-                </div>
+                <InstitutionalDocumentHeader
+                  school={schoolData}
+                  documentTitle="Evaluation Report Card"
+                  documentSubtitle="Continuous & Comprehensive Assessment (CCE)"
+                  documentNumber={selectedReportCard.student_code}
+                  date={new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                />
 
                 {/* Demographics Box */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-lg bg-[#FAF8F6] border border-[#EFEBE7] text-xs">

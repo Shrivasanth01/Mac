@@ -12,15 +12,19 @@ import {
   Sparkles,
   TrendingUp,
   Clock,
-  ArrowUpRight,
-  ArrowDownRight,
   AlertCircle,
   PlusCircle,
-  ShieldAlert,
   Activity,
   Calendar,
   RefreshCw,
   BarChart3,
+  Receipt,
+  CheckSquare,
+  Megaphone,
+  BookOpen,
+  ArrowRight,
+  Shield,
+  FileSpreadsheet,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -35,8 +39,9 @@ import {
   CartesianGrid,
   PieChart,
   Pie,
-  Cell
+  Cell,
 } from "recharts";
+import { PageHeader, StatCard, Badge, CardSkeleton } from "@/components/ui";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -79,6 +84,18 @@ export default function DashboardPage() {
             router.replace("/teacher");
             return;
           }
+          if (roles.includes("accountant")) {
+            router.replace("/fees");
+            return;
+          }
+          if (roles.includes("librarian")) {
+            router.replace("/library");
+            return;
+          }
+          if (roles.includes("transport_manager")) {
+            router.replace("/transport");
+            return;
+          }
         }
         fetchStats();
       })
@@ -87,175 +104,224 @@ export default function DashboardPage() {
       });
   }, [router]);
 
-  const COLORS = ["#6F4E37", "#B08968", "#D7CCC0", "#4A3325"];
+  const COLORS = ["#76533E", "#A58A73", "#D8C5B3", "#5F4231", "#8C6D58"];
 
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        {/* Page Title & Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-[#29231F] tracking-tight">
-              School Executive Dashboard
-            </h1>
-            <p className="text-xs text-[#766B63] mt-0.5">
-              Live operational metrics for Delhi Public International School • Academic Session {stats?.active_academic_year || "2026-2027"}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => router.push("/reports")}
-              className="px-3 py-1.5 text-xs font-semibold bg-[#4E342E] hover:bg-[#3E2723] text-white rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs"
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>Full Analytics Hub</span>
-            </button>
-            <button
-              onClick={fetchStats}
-              disabled={loading}
-              className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7DED5] hover:bg-[#FAF8F5] text-[#4A3325] rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-              <span>Refresh Metrics</span>
-            </button>
-            <div className="px-3 py-1.5 text-xs font-semibold bg-[#6F4E37] text-white rounded-lg shadow-2xs flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Term 1 in Progress</span>
-            </div>
-          </div>
-        </div>
+        {/* Page Header */}
+        <PageHeader
+          title="Executive Operations Command Center"
+          subtitle={`Centralized institutional overview • Academic Session ${
+            stats?.active_academic_year || "2026-2027"
+          }`}
+          badge={
+            <Badge variant="success">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#1E7E34] animate-pulse" />
+              <span>System Live</span>
+            </Badge>
+          }
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => router.push("/reports")}
+                className="erp-button-secondary"
+              >
+                <BarChart3 className="w-3.5 h-3.5 text-[#6F4E37]" />
+                <span>Analytics Hub</span>
+              </button>
+              <button
+                type="button"
+                onClick={fetchStats}
+                disabled={loading}
+                className="erp-button-secondary"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+                <span>Refresh</span>
+              </button>
+            </>
+          }
+        />
 
         {error && (
-          <div className="p-4 rounded-xl bg-[#B54747]/10 border border-[#B54747]/20 flex items-center gap-3 text-xs text-[#B54747]">
+          <div className="p-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-center gap-3 text-xs text-[#C53030]">
             <AlertCircle className="w-5 h-5 shrink-0" />
-            <span>{error}</span>
+            <span className="font-medium">{error}</span>
           </div>
         )}
 
-        {/* 4 Primary KPI Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Total Students */}
-          <div className="card-premium p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#766B63] uppercase tracking-wider">
-                Total Enrolled
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-[#E8DCCF]/50 text-[#6F4E37] flex items-center justify-center">
-                <GraduationCap className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <p className="text-2xl font-bold text-[#29231F]">
-                {stats?.total_students ?? 1230}
-              </p>
-              <div className="flex items-center gap-1.5 text-xs text-[#387A54] mt-1">
-                <TrendingUp className="w-3.5 h-3.5" />
-                <span>+4.2% from previous term</span>
-              </div>
-            </div>
+        {/* Primary Operational Metric Cards */}
+        {loading && !stats ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <CardSkeleton />
+            <CardSkeleton />
+            <CardSkeleton />
+            <CardSkeleton />
           </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Total Students */}
+            <StatCard
+              title="Students Enrolled"
+              value={stats?.total_students ?? 0}
+              subtitle={`${stats?.active_students ?? 0} active in curriculum`}
+              icon={<GraduationCap className="w-5 h-5" />}
+              highlightColor="brown"
+              trend={{ value: "+4.2% YoY", positive: true }}
+              onClick={() => router.push("/students")}
+            />
 
-          {/* Today's Attendance */}
-          <div className="card-premium p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#766B63] uppercase tracking-wider">
-                Student Attendance
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-[#E8DCCF]/50 text-[#6F4E37] flex items-center justify-center">
-                <CalendarCheck2 className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <p className="text-2xl font-bold text-[#29231F]">
-                {stats ? `${stats.student_attendance_today_pct}%` : "94.8%"}
-              </p>
-              <div className="flex items-center gap-1.5 text-xs text-[#387A54] mt-1">
-                <span className="font-medium text-[#766B63]">Staff Attendance:</span>
-                <span className="font-semibold text-[#29231F]">{stats?.staff_attendance_today_pct ?? 96.2}%</span>
-              </div>
-            </div>
+            {/* Attendance Rate */}
+            <StatCard
+              title="Today's Attendance"
+              value={`${stats?.student_attendance_today_pct ?? 0}%`}
+              subtitle={`Staff Attendance: ${stats?.staff_attendance_today_pct ?? 0}%`}
+              icon={<CalendarCheck2 className="w-5 h-5" />}
+              highlightColor="green"
+              trend={{ value: "On Target", positive: true }}
+              onClick={() => router.push("/attendance")}
+            />
+
+            {/* Total Fee Collected */}
+            <StatCard
+              title="Fee Collected"
+              value={`₹${(stats?.total_fee_collected ?? 0).toLocaleString("en-IN")}`}
+              subtitle={`Outstanding: ₹${(stats?.total_fee_outstanding ?? 0).toLocaleString("en-IN")}`}
+              icon={<IndianRupee className="w-5 h-5" />}
+              highlightColor="orange"
+              onClick={() => router.push("/fees")}
+            />
+
+            {/* Faculty & Staff */}
+            <StatCard
+              title="Faculty & Staff"
+              value={stats?.total_teachers ?? 0}
+              subtitle={`${stats?.total_staff ?? 0} administrative staff`}
+              icon={<Users className="w-5 h-5" />}
+              highlightColor="blue"
+              onClick={() => router.push("/teachers")}
+            />
           </div>
+        )}
 
-          {/* Fee Collections */}
-          <div className="card-premium p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#766B63] uppercase tracking-wider">
-                Total Fee Collected
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-[#E8DCCF]/50 text-[#6F4E37] flex items-center justify-center">
-                <IndianRupee className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <p className="text-2xl font-bold text-[#29231F]">
-                ₹{(stats?.total_fee_collected ?? 7230000).toLocaleString("en-IN")}
-              </p>
-              <div className="flex items-center gap-1.5 text-xs text-[#B7791F] mt-1">
-                <span>Outstanding: ₹{(stats?.total_fee_outstanding ?? 845000).toLocaleString("en-IN")}</span>
-              </div>
-            </div>
+        {/* Quick Operations Bar */}
+        <div className="p-4 rounded-2xl bg-white border border-[#E7DED5] shadow-xs">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-xs font-bold text-[#4A3325] uppercase tracking-wider">
+              Quick Administrative Actions
+            </p>
+            <span className="text-[11px] text-[#766B63]">Direct Workflow Shortcuts</span>
           </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <button
+              onClick={() => router.push("/admissions")}
+              className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all flex flex-col justify-between cursor-pointer group"
+            >
+              <Sparkles className="w-4 h-4 text-[#6F4E37] mb-2 group-hover:scale-110 transition-transform" />
+              <div>
+                <p className="text-xs font-bold text-[#29231F]">New Admission</p>
+                <p className="text-[10px] text-[#766B63]">Review inquiries</p>
+              </div>
+            </button>
 
-          {/* Admissions Pipeline */}
-          <div className="card-premium p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#766B63] uppercase tracking-wider">
-                Admissions Pipeline
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-[#E8DCCF]/50 text-[#6F4E37] flex items-center justify-center">
-                <Sparkles className="w-4 h-4" />
+            <button
+              onClick={() => router.push("/attendance")}
+              className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all flex flex-col justify-between cursor-pointer group"
+            >
+              <CheckSquare className="w-4 h-4 text-[#1E7E34] mb-2 group-hover:scale-110 transition-transform" />
+              <div>
+                <p className="text-xs font-bold text-[#29231F]">Daily Attendance</p>
+                <p className="text-[10px] text-[#766B63]">Mark / verify</p>
               </div>
-            </div>
-            <div className="mt-3">
-              <p className="text-2xl font-bold text-[#29231F]">
-                {stats?.admission_applications ?? 18} Active
-              </p>
-              <div className="flex items-center gap-1.5 text-xs text-[#766B63] mt-1">
-                <span>{stats?.admission_enquiries ?? 24} Open Enquiries</span>
+            </button>
+
+            <button
+              onClick={() => router.push("/fees")}
+              className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all flex flex-col justify-between cursor-pointer group"
+            >
+              <Receipt className="w-4 h-4 text-[#B7791F] mb-2 group-hover:scale-110 transition-transform" />
+              <div>
+                <p className="text-xs font-bold text-[#29231F]">Collect Fees</p>
+                <p className="text-[10px] text-[#766B63]">Issue receipts</p>
               </div>
-            </div>
+            </button>
+
+            <button
+              onClick={() => router.push("/examinations")}
+              className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all flex flex-col justify-between cursor-pointer group"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-[#2B6CB0] mb-2 group-hover:scale-110 transition-transform" />
+              <div>
+                <p className="text-xs font-bold text-[#29231F]">Examinations</p>
+                <p className="text-[10px] text-[#766B63]">Enter marks</p>
+              </div>
+            </button>
+
+            <button
+              onClick={() => router.push("/announcements")}
+              className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all flex flex-col justify-between cursor-pointer group"
+            >
+              <Megaphone className="w-4 h-4 text-[#6F4E37] mb-2 group-hover:scale-110 transition-transform" />
+              <div>
+                <p className="text-xs font-bold text-[#29231F]">Circular</p>
+                <p className="text-[10px] text-[#766B63]">Publish notice</p>
+              </div>
+            </button>
+
+            <button
+              onClick={() => router.push("/library")}
+              className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] hover:border-[#6F4E37] text-left hover:bg-[#E8DCCF]/20 transition-all flex flex-col justify-between cursor-pointer group"
+            >
+              <BookOpen className="w-4 h-4 text-[#4A3325] mb-2 group-hover:scale-110 transition-transform" />
+              <div>
+                <p className="text-xs font-bold text-[#29231F]">Library Loan</p>
+                <p className="text-[10px] text-[#766B63]">Issue / return</p>
+              </div>
+            </button>
           </div>
         </div>
 
-        {/* Charts Section */}
+        {/* Charts & Analytical Overview */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Weekly Attendance Trend (Line Chart) */}
-          <div className="card-premium p-5 lg:col-span-2">
+          {/* Attendance Trend Line Chart */}
+          <div className="lg:col-span-2 card-premium p-6">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-sm font-bold text-[#29231F]">
-                  Daily Attendance Consistency
+                  Weekly Attendance Velocity
                 </h3>
-                <p className="text-[11px] text-[#766B63]">
-                  Student vs Teaching Staff attendance percentage across the week
+                <p className="text-xs text-[#766B63]">
+                  Real-time ratio of Student vs Faculty attendance
                 </p>
               </div>
-              <span className="text-[11px] font-semibold text-[#6F4E37] bg-[#FAF8F5] px-2.5 py-1 rounded-md border border-[#E7DED5]">
-                Weekly Trend
-              </span>
+              <Badge variant="neutral" size="sm">
+                Last 6 Days
+              </Badge>
             </div>
-
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={stats?.monthly_attendance_trend || []}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E7DED5" vertical={false} />
-                  <XAxis dataKey="name" stroke="#766B63" fontSize={11} tickLine={false} />
-                  <YAxis domain={[80, 100]} stroke="#766B63" fontSize={11} tickLine={false} unit="%" />
+                <LineChart
+                  data={stats?.monthly_attendance_trend || []}
+                  margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E7DED5" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#766B63" }} axisLine={false} />
+                  <YAxis domain={[80, 100]} tick={{ fontSize: 11, fill: "#766B63" }} axisLine={false} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "#FFFFFF",
                       borderColor: "#E7DED5",
-                      borderRadius: "0.5rem",
+                      borderRadius: "0.75rem",
                       fontSize: "12px",
-                      boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
+                      boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
                   <Line
                     type="monotone"
                     dataKey="value"
-                    name="Students %"
+                    name="Students (%)"
                     stroke="#6F4E37"
                     strokeWidth={2.5}
                     dot={{ fill: "#6F4E37", r: 4 }}
@@ -264,7 +330,7 @@ export default function DashboardPage() {
                   <Line
                     type="monotone"
                     dataKey="secondary_value"
-                    name="Staff %"
+                    name="Faculty (%)"
                     stroke="#B08968"
                     strokeWidth={2}
                     strokeDasharray="4 4"
@@ -275,175 +341,177 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Student Distribution by Level (Pie Chart) */}
-          <div className="card-premium p-5">
-            <div className="mb-4">
-              <h3 className="text-sm font-bold text-[#29231F]">
-                Enrollment Distribution
-              </h3>
-              <p className="text-[11px] text-[#766B63]">
-                Student allocation across academic wings
+          {/* Enrollment by Level / Stage */}
+          <div className="card-premium p-6 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-sm font-bold text-[#29231F]">
+                  Enrollment by School Stage
+                </h3>
+              </div>
+              <p className="text-xs text-[#766B63] mb-4">
+                Distribution across academic divisions
               </p>
+              <div className="h-52 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={stats?.enrollment_by_level || []}
+                      innerRadius={50}
+                      outerRadius={75}
+                      paddingAngle={4}
+                      dataKey="value"
+                    >
+                      {(stats?.enrollment_by_level || []).map((_, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "#FFFFFF",
+                        borderColor: "#E7DED5",
+                        borderRadius: "0.5rem",
+                        fontSize: "11px",
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
             </div>
 
-            <div className="h-52 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={stats?.enrollment_by_level || []}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={75}
-                    innerRadius={45}
-                    paddingAngle={3}
-                  >
-                    {(stats?.enrollment_by_level || []).map((_, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#FFFFFF",
-                      borderColor: "#E7DED5",
-                      borderRadius: "0.5rem",
-                      fontSize: "11px",
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-[#E7DED5]">
-              {(stats?.enrollment_by_level || []).map((item, index) => (
-                <div key={item.name} className="flex items-center gap-2 text-[11px]">
+            <div className="pt-3 border-t border-[#E7DED5] grid grid-cols-2 gap-2 text-xs">
+              {(stats?.enrollment_by_level || []).map((entry, idx) => (
+                <div key={idx} className="flex items-center gap-1.5">
                   <span
                     className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                  ></span>
-                  <span className="text-[#766B63] truncate">{item.name}</span>
-                  <strong className="text-[#29231F] ml-auto">{item.value}</strong>
+                    style={{ backgroundColor: COLORS[idx % COLORS.length] }}
+                  />
+                  <span className="text-[#766B63] truncate">{entry.name}:</span>
+                  <span className="font-bold text-[#29231F]">{entry.value}</span>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Bottom Section: Recent Audit Activity & Quick Operations */}
+        {/* Real Audit Activities & Admissions Pipeline Overview */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Live Security & System Audit Trail */}
-          <div className="card-premium p-5 lg:col-span-2">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E7DED5] mb-4">
-              <div className="flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#6F4E37]" />
+          {/* Recent Audit Activities */}
+          <div className="lg:col-span-2 card-premium p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
                 <h3 className="text-sm font-bold text-[#29231F]">
-                  Real-time Operational Audit Trail
+                  Institutional Audit Trail
                 </h3>
+                <p className="text-xs text-[#766B63]">
+                  Verified chronological log of administrative operations
+                </p>
               </div>
-              <span className="text-[10px] text-[#766B63] uppercase tracking-wider font-semibold">
-                Immutable Log
-              </span>
+              <button
+                type="button"
+                onClick={() => router.push("/audit")}
+                className="text-xs font-semibold text-[#6F4E37] hover:underline flex items-center gap-1"
+              >
+                <span>Full Audit Log</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
 
-            <div className="space-y-3">
-              {stats?.recent_activities && stats.recent_activities.length > 0 ? (
-                stats.recent_activities.slice(0, 5).map((act) => (
-                  <div
-                    key={act.id}
-                    className="flex items-start justify-between p-3 rounded-lg bg-[#FAF8F5] border border-[#E7DED5]/60 hover:border-[#6F4E37]/30 transition-all text-xs"
-                  >
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-[#29231F]">{act.action}</span>
-                        {act.entity_type && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#E8DCCF]/60 text-[#4A3325] font-medium">
-                            {act.entity_type}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#E7DED5] text-[#766B63]">
+                    <th className="pb-2.5 font-semibold">User</th>
+                    <th className="pb-2.5 font-semibold">Action</th>
+                    <th className="pb-2.5 font-semibold">Entity</th>
+                    <th className="pb-2.5 font-semibold text-right">Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#FAF8F5]">
+                  {(stats?.recent_activities || []).length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-6 text-center text-[#766B63]">
+                        No recent activity recorded
+                      </td>
+                    </tr>
+                  ) : (
+                    (stats?.recent_activities || []).map((act) => (
+                      <tr key={act.id} className="hover:bg-[#FAF8F5] transition-colors">
+                        <td className="py-3 font-semibold text-[#29231F]">
+                          {act.user_name || "System"}
+                        </td>
+                        <td className="py-3">
+                          <span className="px-2 py-0.5 rounded-md bg-[#FAF8F5] border border-[#E7DED5] font-mono text-[10px] text-[#4A3325]">
+                            {act.action}
                           </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-[#766B63]">
-                        Executed by <strong className="text-[#4A3325]">{act.user_name || "System"}</strong>
-                        {act.ip_address && ` from ${act.ip_address}`}
-                      </p>
-                    </div>
-                    <span className="text-[10px] text-[#766B63] shrink-0 font-medium">
-                      {new Date(act.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <div className="py-8 text-center text-xs text-[#766B63]">
-                  No system audit actions recorded yet.
-                </div>
-              )}
+                        </td>
+                        <td className="py-3 text-[#766B63]">
+                          {act.entity_type || "System"}
+                        </td>
+                        <td className="py-3 text-right text-[#766B63] font-mono text-[11px]">
+                          {new Date(act.created_at).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
 
-          {/* Quick ERP Operations */}
-          <div className="card-premium p-5">
-            <h3 className="text-sm font-bold text-[#29231F] mb-1">
-              Administrative Quick Actions
-            </h3>
-            <p className="text-[11px] text-[#766B63] mb-4">
-              Direct access to frequent school workflows
-            </p>
-
-            <div className="space-y-2.5">
-              <a
-                href="/students"
-                className="flex items-center justify-between p-2.5 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:bg-[#E8DCCF]/30 hover:border-[#6F4E37] transition-all text-xs font-semibold text-[#29231F]"
-              >
-                <div className="flex items-center gap-2.5">
-                  <GraduationCap className="w-4 h-4 text-[#6F4E37]" />
-                  <span>Register New Student</span>
-                </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#766B63]" />
-              </a>
-
-              <a
-                href="/attendance"
-                className="flex items-center justify-between p-2.5 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:bg-[#E8DCCF]/30 hover:border-[#6F4E37] transition-all text-xs font-semibold text-[#29231F]"
-              >
-                <div className="flex items-center gap-2.5">
-                  <CalendarCheck2 className="w-4 h-4 text-[#6F4E37]" />
-                  <span>Mark Class Attendance</span>
-                </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#766B63]" />
-              </a>
-
-              <a
-                href="/fees"
-                className="flex items-center justify-between p-2.5 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:bg-[#E8DCCF]/30 hover:border-[#6F4E37] transition-all text-xs font-semibold text-[#29231F]"
-              >
-                <div className="flex items-center gap-2.5">
-                  <IndianRupee className="w-4 h-4 text-[#6F4E37]" />
-                  <span>Collect Tuition Fee</span>
-                </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#766B63]" />
-              </a>
-
-              <a
-                href="/settings"
-                className="flex items-center justify-between p-2.5 rounded-lg bg-[#FAF8F5] border border-[#E7DED5] hover:bg-[#E8DCCF]/30 hover:border-[#6F4E37] transition-all text-xs font-semibold text-[#29231F]"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Calendar className="w-4 h-4 text-[#6F4E37]" />
-                  <span>Manage Academic Calendar</span>
-                </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#766B63]" />
-              </a>
-            </div>
-
-            <div className="mt-4 p-3 rounded-lg bg-[#6F4E37]/5 border border-[#6F4E37]/15">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#4A3325]">
-                <ShieldAlert className="w-3.5 h-3.5 text-[#6F4E37]" />
-                <span>Active School Governance</span>
+          {/* Admissions Funnel Summary Card */}
+          <div className="card-premium p-6 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-sm font-bold text-[#29231F]">
+                  Admissions Pipeline
+                </h3>
+                <Badge variant="info" size="sm">
+                  Active Intake
+                </Badge>
               </div>
-              <p className="text-[11px] text-[#766B63] mt-1">
-                All changes to curriculum, fee structures, and admissions are cryptographically logged for CBSE regulatory audits.
+              <p className="text-xs text-[#766B63] mb-4">
+                Current applicant lifecycle status
               </p>
+
+              <div className="space-y-3.5">
+                <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold text-[#766B63] uppercase tracking-wider block">
+                      Enquiries
+                    </span>
+                    <span className="text-xl font-bold text-[#29231F]">
+                      {stats?.admission_enquiries ?? 0}
+                    </span>
+                  </div>
+                  <Sparkles className="w-5 h-5 text-[#6F4E37]" />
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E7DED5] flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold text-[#766B63] uppercase tracking-wider block">
+                      Applications Reviewing
+                    </span>
+                    <span className="text-xl font-bold text-[#29231F]">
+                      {stats?.admission_applications ?? 0}
+                    </span>
+                  </div>
+                  <Users className="w-5 h-5 text-[#2B6CB0]" />
+                </div>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => router.push("/admissions")}
+              className="w-full mt-4 erp-button-primary text-xs"
+            >
+              <span>Manage Admissions Pipeline</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </div>
