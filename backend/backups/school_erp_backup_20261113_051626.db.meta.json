@@ -1,0 +1,29 @@
+{
+  "filename": "school_erp_backup_20261113_051626.db",
+  "filepath": "C:\\Users\\shriv\\Documents\\mm school\\MM Management\\backend\\backups\\school_erp_backup_20261113_051626.db",
+  "created_at": "2026-11-13T05:16:26.909347+00:00",
+  "file_size_bytes": 5853184,
+  "file_size_mb": 5.58,
+  "sha256": "2488bc7f61182c04727c9431fc55f29b9a422b5c7c4629df7172b6964575960a",
+  "backup_type": "integrity_test",
+  "triggered_by": "pytest",
+  "duration_seconds": 0.068,
+  "database_engine": "sqlite",
+  "record_counts": {
+    "users": 12,
+    "roles": 17,
+    "schools": 1,
+    "students": 202,
+    "invoices": 220,
+    "payments": 258,
+    "fee_categories": 57,
+    "books": 36,
+    "vehicles": 24,
+    "hostel_rooms": 25,
+    "inventory_items": 27,
+    "report_logs": 126,
+    "notifications": 1173,
+    "audit_logs": 10903
+  },
+  "status": "completed"
+}
