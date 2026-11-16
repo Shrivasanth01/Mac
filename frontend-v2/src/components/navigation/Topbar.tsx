@@ -148,7 +148,7 @@ export function Topbar({ onOpenCommand, onToggleSidebar }: TopbarProps) {
                   <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-taupeMuted">
                     Switch Workspace
                   </div>
-                  {(['admin', 'educator', 'student', 'guardian', 'finance'] as WorkspaceId[]).map(wsId => {
+                  {(['admin', 'principal', 'educator', 'student', 'guardian', 'finance'] as WorkspaceId[]).map(wsId => {
                     const ws = WORKSPACES[wsId];
                     const isCurrent = activeWorkspace === wsId;
                     return (

@@ -68,7 +68,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     // 2. Workspace switchers for authorized roles
     const availableWorkspaces: WorkspaceId[] = [];
     if (roles.includes('super_admin') || roles.includes('school_admin') || roles.includes('principal')) {
-      availableWorkspaces.push('admin', 'educator', 'student', 'guardian', 'finance');
+      availableWorkspaces.push('admin', 'principal', 'educator', 'student', 'guardian', 'finance');
     } else {
       if (roles.includes('teacher') || roles.includes('class_teacher')) availableWorkspaces.push('educator');
       if (roles.includes('student')) availableWorkspaces.push('student');

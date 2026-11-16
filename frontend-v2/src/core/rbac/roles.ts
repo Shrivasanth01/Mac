@@ -17,7 +17,7 @@ export type RoleSlug =
   | 'parent'
   | 'support_staff';
 
-export type WorkspaceId = 'admin' | 'educator' | 'student' | 'guardian' | 'finance';
+export type WorkspaceId = 'admin' | 'principal' | 'educator' | 'student' | 'guardian' | 'finance';
 
 export interface NavLink {
   title: string;
@@ -67,48 +67,71 @@ export const WORKSPACES: Record<WorkspaceId, WorkspaceConfig> = {
     ],
   },
 
+  principal: {
+    id: 'principal',
+    name: 'Principal Workspace',
+    roleDescription: 'Academic Leadership, Pedagogical Oversight & Institutional Reporting',
+    defaultRoute: '/principal',
+    navLinks: [
+      { title: 'Principal Desk', href: '/principal', icon: 'Compass', category: 'Executive' },
+      { title: 'Academic Performance', href: '/principal/academics', icon: 'Award', category: 'Academics' },
+      { title: 'Attendance Oversight', href: '/principal/attendance', icon: 'ClipboardCheck', category: 'Academics' },
+      { title: 'Faculty & Allocations', href: '/principal/staff', icon: 'Users', category: 'Pedagogy' },
+      { title: 'Admissions Oversight', href: '/principal/admissions', icon: 'UserPlus', category: 'Enrollment' },
+      { title: 'Institutional Reports', href: '/principal/reports', icon: 'FileSpreadsheet', category: 'Intelligence' },
+      { title: 'Circulars & Notices', href: '/principal/announcements', icon: 'Megaphone', category: 'Communication' },
+    ],
+  },
+
   educator: {
     id: 'educator',
-    name: 'Educator Workspace',
-    roleDescription: 'Teaching Faculty, Daily Attendance & Grading',
+    name: 'Teaching Workspace',
+    roleDescription: 'Teaching Faculty, Daily Attendance, Grading & Classroom',
     defaultRoute: '/educator',
     navLinks: [
-      { title: 'Educator Desk', href: '/educator', icon: 'Compass', category: 'Classroom' },
-      { title: 'Daily Attendance', href: '/educator/attendance', icon: 'ClipboardCheck', category: 'Classroom' },
-      { title: 'Marks & CCE Grading', href: '/educator/marks', icon: 'CheckSquare', category: 'Academic' },
-      { title: 'Timetable Schedule', href: '/educator/schedule', icon: 'Clock', category: 'Academic' },
-      { title: 'Course Materials', href: '/educator/materials', icon: 'FolderGit2', category: 'Academic' },
-      { title: 'Leave Requests', href: '/educator/leaves', icon: 'Calendar', category: 'Personal' },
+      { title: 'Teacher Desk', href: '/educator', icon: 'Compass', category: 'Daily Teaching' },
+      { title: 'My Classes & Sections', href: '/educator/classes', icon: 'BookOpen', category: 'Classroom' },
+      { title: 'My Teaching Schedule', href: '/educator/schedule', icon: 'Clock', category: 'Classroom' },
+      { title: 'Mark Daily Attendance', href: '/educator/attendance', icon: 'ClipboardCheck', category: 'Classroom' },
+      { title: 'Homework & Tasks', href: '/educator/homework', icon: 'FileText', category: 'Academic' },
+      { title: 'Examinations & Marks', href: '/educator/marks', icon: 'Award', category: 'Academic' },
+      { title: 'Student Roster', href: '/educator/students', icon: 'GraduationCap', category: 'Academic' },
+      { title: 'Announcements', href: '/educator/communication', icon: 'Megaphone', category: 'Communication' },
     ],
   },
 
   student: {
     id: 'student',
     name: 'Student Portal',
-    roleDescription: 'My Classes, Timetable, Exams & Ledger',
+    roleDescription: 'My Learning, Daily Timetable, Homework & Results',
     defaultRoute: '/student',
     navLinks: [
-      { title: 'My Dashboard', href: '/student', icon: 'Sparkles', category: 'Academics' },
-      { title: 'Class Schedule', href: '/student/timetable', icon: 'Calendar', category: 'Academics' },
+      { title: 'My Overview', href: '/student', icon: 'Sparkles', category: 'Academics' },
+      { title: 'My Timetable', href: '/student/timetable', icon: 'Clock', category: 'Academics' },
+      { title: 'Homework & Tasks', href: '/student/homework', icon: 'FileText', category: 'Academics' },
       { title: 'Attendance Log', href: '/student/attendance', icon: 'CalendarCheck', category: 'Academics' },
-      { title: 'Report Cards', href: '/student/results', icon: 'Award', category: 'Academics' },
-      { title: 'Fee Invoices & Receipts', href: '/student/fees', icon: 'Receipt', category: 'Finance' },
-      { title: 'Library Loans', href: '/student/library', icon: 'BookOpen', category: 'Campus' },
+      { title: 'My Results & Exams', href: '/student/results', icon: 'Award', category: 'Academics' },
+      { title: 'Fee Invoices & Ledger', href: '/student/fees', icon: 'Receipt', category: 'Finance' },
+      { title: 'Announcements', href: '/student/announcements', icon: 'Megaphone', category: 'Campus' },
+      { title: 'My Profile', href: '/student/profile', icon: 'User', category: 'Campus' },
     ],
   },
 
   guardian: {
     id: 'guardian',
-    name: 'Guardian & Parent Portal',
-    roleDescription: 'Child Performance, Ward Attendance & Fee Payments',
+    name: 'Family Connect',
+    roleDescription: 'Ward Performance, Attendance, Homework & Fee Statements',
     defaultRoute: '/guardian',
     navLinks: [
-      { title: 'Family Overview', href: '/guardian', icon: 'Home', category: 'Ward' },
-      { title: 'Ward Attendance', href: '/guardian/attendance', icon: 'UserCheck', category: 'Ward' },
-      { title: 'Academic Progress', href: '/guardian/performance', icon: 'TrendingUp', category: 'Ward' },
-      { title: 'Fee Invoices & Pay', href: '/guardian/fees', icon: 'CreditCard', category: 'Finance' },
-      { title: 'Transit Tracker', href: '/guardian/transport', icon: 'Navigation', category: 'Ward' },
-      { title: 'Teacher Messages', href: '/guardian/messages', icon: 'Mail', category: 'Communication' },
+      { title: 'Family Overview', href: '/guardian', icon: 'Home', category: 'Family' },
+      { title: 'My Children', href: '/guardian/children', icon: 'Users', category: 'Family' },
+      { title: 'Ward Attendance', href: '/guardian/attendance', icon: 'UserCheck', category: 'Academics' },
+      { title: 'Academic Progress', href: '/guardian/academics', icon: 'TrendingUp', category: 'Academics' },
+      { title: 'Homework & Tasks', href: '/guardian/homework', icon: 'FileText', category: 'Academics' },
+      { title: 'Fees & Receipts', href: '/guardian/fees', icon: 'CreditCard', category: 'Finance' },
+      { title: 'Report Cards', href: '/guardian/results', icon: 'Award', category: 'Academics' },
+      { title: 'Communication', href: '/guardian/communication', icon: 'Megaphone', category: 'Campus' },
+      { title: 'Parent Profile', href: '/guardian/profile', icon: 'User', category: 'Family' },
     ],
   },
 
@@ -129,6 +152,7 @@ export const WORKSPACES: Record<WorkspaceId, WorkspaceConfig> = {
 };
 
 export function getDefaultWorkspace(roles: string[] = []): WorkspaceId {
+  if (roles.includes('principal') || roles.includes('vice_principal')) return 'principal';
   if (roles.includes('student')) return 'student';
   if (roles.includes('parent')) return 'guardian';
   if (roles.includes('teacher') || roles.includes('class_teacher')) return 'educator';

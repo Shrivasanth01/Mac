@@ -229,7 +229,7 @@ def create_hostel(
     )
 
 
-@router.get("/{hostel_id}", response_model=HostelOut)
+@router.get("/{hostel_id:int}", response_model=HostelOut)
 def get_hostel(
     hostel_id: int,
     current_user: User = Depends(get_current_active_user),
@@ -289,7 +289,7 @@ def get_hostel(
     )
 
 
-@router.put("/{hostel_id}", response_model=HostelOut)
+@router.put("/{hostel_id:int}", response_model=HostelOut)
 def update_hostel(
     hostel_id: int,
     payload: HostelUpdate,
@@ -310,7 +310,7 @@ def update_hostel(
     return get_hostel(hostel.id, current_user, db)
 
 
-@router.delete("/{hostel_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{hostel_id:int}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_hostel(
     hostel_id: int,
     current_user: User = Depends(RequireRole(ADMIN_ROLES)),
@@ -339,7 +339,7 @@ def delete_hostel(
 # ROOMS & BEDS
 # ==============================================================================
 
-@router.get("/{hostel_id}/rooms", response_model=List[HostelRoomOut])
+@router.get("/{hostel_id:int}/rooms", response_model=List[HostelRoomOut])
 def list_hostel_rooms(
     hostel_id: int,
     current_user: User = Depends(get_current_active_user),
@@ -378,7 +378,7 @@ def list_hostel_rooms(
     return results
 
 
-@router.post("/{hostel_id}/rooms", response_model=HostelRoomOut, status_code=status.HTTP_201_CREATED)
+@router.post("/{hostel_id:int}/rooms", response_model=HostelRoomOut, status_code=status.HTTP_201_CREATED)
 def create_hostel_room(
     hostel_id: int,
     payload: HostelRoomCreate,

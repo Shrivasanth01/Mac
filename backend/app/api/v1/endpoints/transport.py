@@ -672,7 +672,7 @@ def list_transport_allocations(
     for a in allocs:
         student = a.student
         class_name = student.class_obj.name if student and student.class_obj else None
-        section_name = student.section.name if student and student.section else None
+        section_name = student.section_obj.name if (student and getattr(student, 'section_obj', None)) else None
         vehicle = a.route.vehicle if a.route and a.route.vehicle else None
 
         results.append(StudentTransportAllocationOut(
