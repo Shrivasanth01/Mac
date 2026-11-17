@@ -160,3 +160,68 @@ export function getDefaultWorkspace(roles: string[] = []): WorkspaceId {
   return 'admin';
 }
 
+export function getAllowedWorkspaces(roles: string[] = []): WorkspaceId[] {
+  const allowed = new Set<WorkspaceId>();
+
+  // Super admin and school admin have oversight access across all workspaces
+  if (roles.includes('super_admin') || roles.includes('school_admin')) {
+    return ['admin', 'principal', 'educator', 'finance', 'student', 'guardian'];
+  }
+
+  if (roles.includes('principal') || roles.includes('vice_principal')) {
+    allowed.add('principal');
+    allowed.add('educator');
+  }
+
+  if (roles.includes('teacher') || roles.includes('class_teacher')) {
+    allowed.add('educator');
+  }
+
+  if (roles.includes('accountant')) {
+    allowed.add('finance');
+  }
+
+  if (roles.includes('student')) {
+    allowed.add('student');
+  }
+
+  if (roles.includes('parent')) {
+    allowed.add('guardian');
+  }
+
+  if (allowed.size === 0) {
+    allowed.add('admin');
+  }
+
+  return Array.from(allowed);
+}
+
+export function isRouteAllowedForRoles(pathname: string, roles: string[] = []): boolean {
+  if (roles.includes('super_admin') || roles.includes('school_admin')) {
+    return true; // Admins have full access
+  }
+
+  const allowedWorkspaces = getAllowedWorkspaces(roles);
+
+  if (pathname.startsWith('/admin')) {
+    return allowedWorkspaces.includes('admin');
+  }
+  if (pathname.startsWith('/principal')) {
+    return allowedWorkspaces.includes('principal');
+  }
+  if (pathname.startsWith('/educator')) {
+    return allowedWorkspaces.includes('educator');
+  }
+  if (pathname.startsWith('/student')) {
+    return allowedWorkspaces.includes('student');
+  }
+  if (pathname.startsWith('/guardian')) {
+    return allowedWorkspaces.includes('guardian');
+  }
+  if (pathname.startsWith('/finance')) {
+    return allowedWorkspaces.includes('finance');
+  }
+
+  return true;
+}
+
