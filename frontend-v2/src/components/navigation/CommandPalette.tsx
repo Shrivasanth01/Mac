@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../core/auth/AuthContext';
-import { WORKSPACES, WorkspaceId } from '../../core/rbac/roles';
+import { WORKSPACES, WorkspaceId, getAllowedWorkspaces } from '../../core/rbac/roles';
 import { Search, ArrowRight, CornerDownLeft, Sparkles, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import * as LucideIcons from 'lucide-react';
@@ -66,15 +66,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     }
 
     // 2. Workspace switchers for authorized roles
-    const availableWorkspaces: WorkspaceId[] = [];
-    if (roles.includes('super_admin') || roles.includes('school_admin') || roles.includes('principal')) {
-      availableWorkspaces.push('admin', 'principal', 'educator', 'student', 'guardian', 'finance');
-    } else {
-      if (roles.includes('teacher') || roles.includes('class_teacher')) availableWorkspaces.push('educator');
-      if (roles.includes('student')) availableWorkspaces.push('student');
-      if (roles.includes('parent')) availableWorkspaces.push('guardian');
-      if (roles.includes('accountant')) availableWorkspaces.push('finance');
-    }
+    const availableWorkspaces = getAllowedWorkspaces(roles);
 
     for (const wsId of availableWorkspaces) {
       if (wsId !== activeWorkspace) {

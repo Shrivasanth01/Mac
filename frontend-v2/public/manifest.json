@@ -1,0 +1,17 @@
+{
+  "name": "MM Education Suite",
+  "short_name": "MMES",
+  "description": "Everything your school needs. Beautifully connected.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F4EF",
+  "theme_color": "#76533E",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
+

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useAuth } from '../../core/auth/AuthContext';
-import { WORKSPACES, WorkspaceId } from '../../core/rbac/roles';
+import { WORKSPACES, WorkspaceId, getAllowedWorkspaces } from '../../core/rbac/roles';
 import { Search, Bell, ChevronDown, LogOut, User as UserIcon, Shield, Sparkles } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { cn } from '../../lib/utils';
@@ -143,31 +143,38 @@ export function Topbar({ onOpenCommand, onToggleSidebar }: TopbarProps) {
                   </div>
                 </div>
 
-                {/* Workspace Switcher in Dropdown */}
-                <div className="py-1">
-                  <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-taupeMuted">
-                    Switch Workspace
-                  </div>
-                  {(['admin', 'principal', 'educator', 'student', 'guardian', 'finance'] as WorkspaceId[]).map(wsId => {
-                    const ws = WORKSPACES[wsId];
-                    const isCurrent = activeWorkspace === wsId;
-                    return (
-                      <button
-                        key={wsId}
-                        onClick={() => handleWorkspaceSwitch(wsId)}
-                        className={cn(
-                          'w-full text-left px-3 py-1.5 rounded-lg text-xs flex items-center justify-between transition-colors',
-                          isCurrent
-                            ? 'bg-walnutLight text-walnut font-semibold'
-                            : 'text-espresso hover:bg-sandstoneLight/30'
-                        )}
-                      >
-                        <span>{ws.name}</span>
-                        {isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-walnut" />}
-                      </button>
-                    );
-                  })}
-                </div>
+                {/* Workspace Switcher in Dropdown (restricted to user's authorized roles) */}
+                {(() => {
+                  const userRoles = user?.roles ? user.roles.map(r => r.slug) : [];
+                  const availableWorkspaces = getAllowedWorkspaces(userRoles);
+                  if (availableWorkspaces.length <= 1) return null;
+                  return (
+                    <div className="py-1">
+                      <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-taupeMuted">
+                        Switch Workspace
+                      </div>
+                      {availableWorkspaces.map(wsId => {
+                        const ws = WORKSPACES[wsId];
+                        const isCurrent = activeWorkspace === wsId;
+                        return (
+                          <button
+                            key={wsId}
+                            onClick={() => handleWorkspaceSwitch(wsId)}
+                            className={cn(
+                              'w-full text-left px-3 py-1.5 rounded-lg text-xs flex items-center justify-between transition-colors',
+                              isCurrent
+                                ? 'bg-walnutLight text-walnut font-semibold'
+                                : 'text-espresso hover:bg-sandstoneLight/30'
+                            )}
+                          >
+                            <span>{ws.name}</span>
+                            {isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-walnut" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
 
                 <div className="border-t border-hairline mt-1 pt-1">
                   <button

@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /finance/
+Disallow: /principal/
+Disallow: /educator/
+Disallow: /student/
+Disallow: /guardian/
+Allow: /login
+Allow: /
+
