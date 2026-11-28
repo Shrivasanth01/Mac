@@ -97,7 +97,7 @@ export function Sidebar({
             <div className="text-taupeMuted">Everything your school needs.</div>
           </div>
         ) : (
-          <div className="text-center text-[10px] font-bold text-walnut">MM</div>
+          <div className="text-center text-[10px] font-bold text-espresso">MM</div>
         )}
       </div>
     </div>

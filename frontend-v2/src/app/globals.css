@@ -62,6 +62,11 @@
 }
 
 /* Reusable brand utility classes */
+.bg-espresso { background-color: #33271F; }
+.bg-espresso:hover { background-color: #241A14; }
+.bg-espresso-light { background-color: #ECE7E3; }
+.border-espresso { border-color: #33271F; }
+
 .bg-walnut { background-color: #76533E; }
 .bg-walnut:hover { background-color: #5C3E2D; }
 .bg-walnut-light { background-color: #F2ECE7; }
@@ -71,6 +76,7 @@
 .bg-warm-ivory { background-color: #F7F4EF; }
 .bg-ivory-muted { background-color: #EFEBE4; }
 .bg-surface-white { background-color: #FFFFFF; }
+.text-warmIvory, .text-warm-ivory { color: #F7F4EF; }
 
 .text-espresso { color: #33271F; }
 .text-taupe { color: #7E6C60; }

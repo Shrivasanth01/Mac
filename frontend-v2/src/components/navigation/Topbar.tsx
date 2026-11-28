@@ -46,7 +46,7 @@ export function Topbar({ onOpenCommand, onToggleSidebar }: TopbarProps) {
         )}
 
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-walnut text-white flex items-center justify-center font-bold text-xs tracking-wider shadow-subtle select-none">
+          <div className="w-8 h-8 rounded-lg bg-espresso text-warmIvory flex items-center justify-center font-bold text-xs tracking-wider shadow-subtle select-none">
             MM
           </div>
           <div>

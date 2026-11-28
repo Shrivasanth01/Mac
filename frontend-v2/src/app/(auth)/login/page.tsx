@@ -49,7 +49,7 @@ export default function LoginPage() {
       {/* Top Header / Branding */}
       <header className="flex items-center justify-between max-w-6xl w-full mx-auto">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-walnut text-white flex items-center justify-center font-bold text-xs tracking-wider shadow-subtle select-none">
+          <div className="w-8 h-8 rounded-lg bg-espresso text-warmIvory flex items-center justify-center font-bold text-xs tracking-wider shadow-subtle select-none">
             MM
           </div>
           <div>
@@ -66,7 +66,7 @@ export default function LoginPage() {
       <main className="w-full max-w-md mx-auto my-auto py-8">
         <div className="bg-surface-white rounded-2xl border border-sandstone shadow-card p-8 sm:p-10 transition-all">
           <div className="text-center mb-8">
-            <div className="w-12 h-12 rounded-xl bg-walnutLight text-walnut mx-auto mb-3 flex items-center justify-center font-bold text-base shadow-subtle">
+            <div className="w-12 h-12 rounded-xl bg-espresso text-warmIvory mx-auto mb-3 flex items-center justify-center font-bold text-base shadow-subtle">
               MM
             </div>
             <h1 className="text-xl font-semibold text-espresso tracking-tight">Sign In to Your School</h1>
