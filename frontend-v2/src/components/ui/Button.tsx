@@ -5,7 +5,7 @@ import { cn } from '../../lib/utils';
 import { Loader2 } from 'lucide-react';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'gold';
   size?: 'sm' | 'md' | 'lg' | 'icon';
   isLoading?: boolean;
   leftIcon?: React.ReactNode;
@@ -28,25 +28,27 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none pressable select-none';
+      'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none pressable select-none';
 
     const variants = {
       primary:
-        'bg-walnut text-white hover:bg-walnutHover focus-visible:ring-walnut border border-transparent shadow-subtle',
+        'bg-[#0A192F] text-white hover:bg-[#1E293B] focus-visible:ring-[#0A192F] border border-white/10 shadow-sm shadow-[#0A192F]/20',
       secondary:
-        'bg-[#F2ECE7] text-espresso hover:bg-[#EAE2DA] focus-visible:ring-sandstone border border-hairline',
+        'bg-white/90 text-slate-800 hover:bg-white focus-visible:ring-slate-300 border border-slate-200/90 shadow-2xs',
       outline:
-        'bg-transparent text-espresso hover:bg-sandstoneLight/40 border border-sandstone focus-visible:ring-sandstone',
+        'bg-transparent text-slate-800 hover:bg-slate-100/70 border border-slate-300 focus-visible:ring-slate-400',
       ghost:
-        'bg-transparent text-taupe hover:text-espresso hover:bg-sandstoneLight/30 focus-visible:ring-sandstone',
+        'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 focus-visible:ring-slate-300',
       destructive:
-        'bg-[#FDF0EE] text-[#7F231C] border border-[#F7C6C2] hover:bg-[#F9E2DF] focus-visible:ring-red-400',
+        'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 focus-visible:ring-rose-400',
+      gold:
+        'bg-gradient-to-r from-[#C5A059] to-[#D4AF37] text-white hover:brightness-105 border border-white/20 shadow-sm shadow-[#C5A059]/30 focus-visible:ring-[#C5A059]',
     };
 
     const sizes = {
-      sm: 'text-xs px-2.5 py-1.5 gap-1.5 h-8',
-      md: 'text-sm px-3.5 py-2 gap-2 h-9',
-      lg: 'text-base px-5 py-2.5 gap-2.5 h-11',
+      sm: 'text-xs px-3 py-1.5 gap-1.5 h-8',
+      md: 'text-xs sm:text-sm px-4 py-2 gap-2 h-9',
+      lg: 'text-sm sm:text-base px-5 py-2.5 gap-2.5 h-11',
       icon: 'p-2 h-9 w-9 justify-center',
     };
 
@@ -70,4 +72,3 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 );
 
 Button.displayName = 'Button';
-

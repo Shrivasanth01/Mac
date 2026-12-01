@@ -5,7 +5,7 @@ import { useAuth } from '../../core/auth/AuthContext';
 import { WORKSPACES } from '../../core/rbac/roles';
 import { NavItem } from '../ui/NavItem';
 import { cn } from '../../lib/utils';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, ShieldCheck } from 'lucide-react';
 
 export interface SidebarProps {
   isCollapsed: boolean;
@@ -35,20 +35,23 @@ export function Sidebar({
   }, [currentConfig]);
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-surface-white border-r border-hairline transition-all duration-200">
+    <div className="flex flex-col h-full bg-white/90 backdrop-blur-xl border-r border-slate-200/80 shadow-[4px_0_24px_rgba(15,23,42,0.02)] transition-all duration-200">
       {/* Workspace Header in Sidebar */}
-      <div className="p-4 border-b border-hairline flex items-center justify-between">
+      <div className="p-4 border-b border-slate-200/70 flex items-center justify-between">
         {!isCollapsed && (
           <div className="truncate">
-            <h2 className="text-xs font-semibold text-espresso truncate">{currentConfig.name}</h2>
-            <p className="text-[10px] text-taupe truncate mt-0.5">{currentConfig.roleDescription}</p>
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <h2 className="text-xs font-bold text-slate-900 tracking-tight truncate">{currentConfig.name}</h2>
+            </div>
+            <p className="text-[10px] text-slate-500 font-medium truncate">{currentConfig.roleDescription}</p>
           </div>
         )}
         <div className="flex items-center gap-1 ml-auto">
           {/* Mobile close button */}
           <button
             onClick={onMobileClose}
-            className="md:hidden p-1.5 rounded-lg text-taupe hover:text-espresso hover:bg-sandstoneLight/40"
+            className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
             aria-label="Close menu"
           >
             <X className="w-4 h-4" />
@@ -57,7 +60,7 @@ export function Sidebar({
           {/* Desktop collapse toggle */}
           <button
             onClick={onToggleCollapse}
-            className="hidden md:flex p-1.5 rounded-lg text-taupe hover:text-espresso hover:bg-sandstoneLight/40 transition-colors pressable"
+            className="hidden md:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors pressable"
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -70,7 +73,7 @@ export function Sidebar({
         {Object.entries(categories).map(([cat, links]) => (
           <div key={cat} className="space-y-1">
             {!isCollapsed && (
-              <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-taupeMuted">
+              <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 {cat}
               </div>
             )}
@@ -90,14 +93,17 @@ export function Sidebar({
       </nav>
 
       {/* Footer Branding & Version */}
-      <div className="p-3 border-t border-hairline bg-warmIvory/20">
+      <div className="p-3 border-t border-slate-200/70 bg-slate-50/70">
         {!isCollapsed ? (
-          <div className="text-[10px] text-taupe leading-relaxed">
-            <div className="font-semibold text-espresso">MM Education Suite</div>
-            <div className="text-taupeMuted">Everything your school needs.</div>
+          <div className="flex items-center justify-between text-[10px] text-slate-500">
+            <div>
+              <div className="font-bold text-slate-800">M M Public School</div>
+              <div className="text-[9px] text-slate-400">CBSE Affiliated • v2.0</div>
+            </div>
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
           </div>
         ) : (
-          <div className="text-center text-[10px] font-bold text-espresso">MM</div>
+          <div className="text-center text-[10px] font-bold text-slate-800">MM</div>
         )}
       </div>
     </div>
@@ -119,10 +125,10 @@ export function Sidebar({
       {mobileOpen && (
         <div className="md:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-espresso/40 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
             onClick={onMobileClose}
           />
-          <div className="relative w-64 max-w-[80vw] h-full shadow-drawer z-10 animate-in slide-in-from-left duration-200">
+          <div className="relative w-72 max-w-[85vw] h-full z-10 shadow-2xl">
             {sidebarContent}
           </div>
         </div>
@@ -130,4 +136,3 @@ export function Sidebar({
     </>
   );
 }
-

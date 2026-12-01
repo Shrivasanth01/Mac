@@ -47,10 +47,10 @@ export default function AnnouncementsManagementPage() {
 
   const filteredAnnouncements = useMemo(() => {
     return announcements.filter(a => {
-      const title = a.title.toLowerCase();
-      const q = searchQuery.toLowerCase();
+      const title = (a.title || '').toLowerCase();
+      const q = (searchQuery || '').toLowerCase();
       const matchesSearch = !q || title.includes(q);
-      const matchesAudience = audienceFilter === 'ALL' || a.target_audience.toLowerCase() === audienceFilter.toLowerCase();
+      const matchesAudience = audienceFilter === 'ALL' || (a.target_audience || '').toLowerCase() === (audienceFilter || '').toLowerCase();
       return matchesSearch && matchesAudience;
     });
   }, [announcements, searchQuery, audienceFilter]);
@@ -113,15 +113,18 @@ export default function AnnouncementsManagementPage() {
     {
       key: 'priority',
       header: 'Broadcast Priority',
-      render: row => (
-        <Badge
-          variant={row.priority.toLowerCase() === 'high' ? 'error' : row.priority.toLowerCase() === 'urgent' ? 'warning' : 'neutral'}
-          size="sm"
-          dot
-        >
-          {row.priority}
-        </Badge>
-      ),
+      render: row => {
+        const p = (row.priority || 'Normal').toLowerCase();
+        return (
+          <Badge
+            variant={p === 'high' ? 'error' : p === 'urgent' ? 'warning' : 'neutral'}
+            size="sm"
+            dot
+          >
+            {row.priority || 'Normal'}
+          </Badge>
+        );
+      },
     },
     {
       key: 'created_at',

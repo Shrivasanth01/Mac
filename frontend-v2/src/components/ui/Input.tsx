@@ -5,22 +5,24 @@ import { cn } from '../../lib/utils';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
+  labelClassName?: string;
   error?: string;
   helperText?: string;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  rightElement?: React.ReactNode;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, helperText, leftIcon, rightIcon, id, ...props }, ref) => {
-    const generatedId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  ({ className, label, labelClassName, error, helperText, leftIcon, rightIcon, rightElement, id, ...props }, ref) => {
+    const generatedId = id || (typeof label === 'string' ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
     return (
       <div className="w-full space-y-1.5">
         {label && (
           <label
             htmlFor={generatedId}
-            className="block text-xs font-semibold uppercase tracking-wider text-taupe select-none"
+            className={cn('block text-xs font-semibold uppercase tracking-wider text-taupe select-none', labelClassName)}
           >
             {label}
           </label>
@@ -39,17 +41,21 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               'focus:outline-none focus:border-walnut focus:ring-2 focus:ring-walnut/20',
               'disabled:bg-sandstoneLight/30 disabled:text-taupeMuted disabled:cursor-not-allowed',
               leftIcon && 'pl-9',
-              rightIcon && 'pr-9',
+              (rightIcon || rightElement) && 'pr-10',
               error && 'border-red-400 focus:border-red-500 focus:ring-red-100',
               className
             )}
             {...props}
           />
-          {rightIcon && (
+          {rightElement ? (
+            <div className="absolute right-2.5 flex items-center">
+              {rightElement}
+            </div>
+          ) : rightIcon ? (
             <div className="absolute right-3 text-taupe pointer-events-none flex items-center">
               {rightIcon}
             </div>
-          )}
+          ) : null}
         </div>
         {error ? (
           <p className="text-xs text-[#7F231C] font-medium">{error}</p>

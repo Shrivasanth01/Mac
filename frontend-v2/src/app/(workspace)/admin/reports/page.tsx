@@ -75,7 +75,7 @@ export default function ReportsManagementPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `${reportName.toLowerCase().replace(/[^a-z0-9]/g, '_')}_export.csv`);
+    link.setAttribute('download', `${(reportName || 'report').toLowerCase().replace(/[^a-z0-9]/g, '_')}_export.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

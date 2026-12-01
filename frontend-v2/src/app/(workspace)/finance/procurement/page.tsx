@@ -169,17 +169,20 @@ export default function FinanceProcurementPage() {
 
   // KPIs
   const totalOrders = orders.length;
-  const pendingOrders = orders.filter(o => o.status.toUpperCase() === 'ORDERED' || o.status.toUpperCase() === 'DRAFT').length;
-  const receivedOrders = orders.filter(o => o.status.toUpperCase() === 'RECEIVED').length;
+  const pendingOrders = orders.filter(o => {
+    const s = (o.status || '').toUpperCase();
+    return s === 'ORDERED' || s === 'DRAFT';
+  }).length;
+  const receivedOrders = orders.filter(o => (o.status || '').toUpperCase() === 'RECEIVED').length;
   const totalCommittedSpend = orders.reduce((acc, o) => acc + (o.total_amount || 0), 0);
 
   // Filtered orders
   const filteredOrders = orders.filter(o => {
     const matchesSearch =
-      o.po_number.toLowerCase().includes(search.toLowerCase()) ||
-      (o.supplier_name || '').toLowerCase().includes(search.toLowerCase());
+      (o.po_number || '').toLowerCase().includes((search || '').toLowerCase()) ||
+      (o.supplier_name || '').toLowerCase().includes((search || '').toLowerCase());
     const matchesStatus =
-      statusFilter === 'ALL' || o.status.toUpperCase() === statusFilter.toUpperCase();
+      statusFilter === 'ALL' || (o.status || '').toUpperCase() === (statusFilter || '').toUpperCase();
     return matchesSearch && matchesStatus;
   });
 
@@ -361,7 +364,7 @@ export default function FinanceProcurementPage() {
                   : 'text-taupe hover:text-espresso bg-surface-light border border-hairline'
               }`}
             >
-              {status === 'ALL' ? 'All Orders' : status.charAt(0) + status.slice(1).toLowerCase()}
+              {status === 'ALL' ? 'All Orders' : status ? status.charAt(0) + status.slice(1).toLowerCase() : ''}
             </button>
           ))}
         </div>
@@ -470,7 +473,7 @@ export default function FinanceProcurementPage() {
                 Close
               </Button>
 
-              {selectedPO.status.toUpperCase() === 'ORDERED' && (
+              {(selectedPO.status || '').toUpperCase() === 'ORDERED' && (
                 <Button
                   variant="primary"
                   size="md"

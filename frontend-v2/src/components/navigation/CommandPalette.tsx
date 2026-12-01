@@ -107,7 +107,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     if (!query.trim()) return commands;
     const q = query.toLowerCase();
     return commands.filter(
-      c => c.title.toLowerCase().includes(q) || (c.subtitle && c.subtitle.toLowerCase().includes(q))
+      c => (c.title || '').toLowerCase().includes(q) || (c.subtitle ? String(c.subtitle).toLowerCase().includes(q) : false)
     );
   }, [commands, query]);
 

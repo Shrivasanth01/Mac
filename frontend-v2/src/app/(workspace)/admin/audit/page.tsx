@@ -32,9 +32,9 @@ export default function AuditLogsPage() {
 
   const filteredLogs = useMemo(() => {
     return logs.filter(l => {
-      const act = l.action.toLowerCase();
+      const act = (l.action || '').toLowerCase();
       const details = l.details ? JSON.stringify(l.details).toLowerCase() : '';
-      const q = searchQuery.toLowerCase();
+      const q = (searchQuery || '').toLowerCase();
       return !q || act.includes(q) || details.includes(q);
     });
   }, [logs, searchQuery]);
@@ -43,22 +43,25 @@ export default function AuditLogsPage() {
     {
       key: 'action',
       header: 'Authoritative Action',
-      render: row => (
-        <Badge
-          variant={
-            row.action.includes('AUTH')
-              ? 'walnut'
-              : row.action.includes('CREATE') || row.action.includes('SUCCESS')
-              ? 'success'
-              : row.action.includes('FAIL')
-              ? 'error'
-              : 'neutral'
-          }
-          size="sm"
-        >
-          {row.action}
-        </Badge>
-      ),
+      render: row => {
+        const actionStr = String(row.action || '');
+        return (
+          <Badge
+            variant={
+              actionStr.includes('AUTH')
+                ? 'walnut'
+                : actionStr.includes('CREATE') || actionStr.includes('SUCCESS')
+                ? 'success'
+                : actionStr.includes('FAIL')
+                ? 'error'
+                : 'neutral'
+            }
+            size="sm"
+          >
+            {actionStr || 'ACTIVITY'}
+          </Badge>
+        );
+      },
     },
     {
       key: 'details',

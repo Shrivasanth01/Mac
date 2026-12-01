@@ -1,26 +1,47 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 @layer base {
   :root {
-    --brand-walnut: #76533E;
-    --brand-walnut-hover: #5C3E2D;
-    --brand-walnut-active: #4A3022;
-    --brand-walnut-light: #F2ECE7;
-    --brand-walnut-border: #E5D8CF;
+    /* Hybrid A (Apple Glass) + C (Academic Prestige) Design Foundation */
+    --brand-navy: #0A192F;
+    --brand-navy-hover: #1E293B;
+    --brand-navy-active: #020617;
+    --brand-navy-light: #F1F5F9;
+    --brand-navy-border: #CBD5E1;
 
-    --bg-warm-ivory: #F7F4EF;
-    --bg-ivory-muted: #EFEBE4;
+    --brand-gold: #C5A059;
+    --brand-gold-hover: #B38F46;
+    --brand-gold-light: #FDF9F0;
+    --brand-gold-border: #E8D5B5;
+
+    /* Backward compatibility mapping for walnut -> prestige navy */
+    --brand-walnut: #0A192F;
+    --brand-walnut-hover: #1E293B;
+    --brand-walnut-active: #020617;
+    --brand-walnut-light: #F1F5F9;
+    --brand-walnut-border: #CBD5E1;
+
+    /* Clean Alabaster & Porcelain Canvas (Apple mist clarity + Oxford paper) */
+    --bg-warm-ivory: #F8FAFC;
+    --bg-ivory-muted: #F1F5F9;
     --bg-white: #FFFFFF;
 
-    --text-espresso: #33271F;
-    --text-espresso-muted: #524339;
-    --text-taupe: #7E6C60;
-    --text-taupe-muted: #A58A73;
-    --text-taupe-light: #C4B2A3;
+    /* Deep Oxford Slate & Ink Typography */
+    --text-espresso: #0F172A;
+    --text-espresso-muted: #334155;
+    --text-taupe: #475569;
+    --text-taupe-muted: #64748B;
+    --text-taupe-light: #94A3B8;
 
-    --border-sandstone: #D8C5B3;
-    --border-hairline: #EBE3DA;
-    --border-sandstone-muted: #F4EFEB;
+    /* Hairline & Glass Borders */
+    --border-sandstone: #CBD5E1;
+    --border-hairline: #E2E8F0;
+    --border-sandstone-muted: #F1F5F9;
   }
 
   * {
@@ -32,10 +53,25 @@
   body {
     background-color: var(--bg-warm-ivory);
     color: var(--text-espresso);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.012em;
     min-height: 100vh;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-sans), sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    letter-spacing: -0.01em;
   }
 
   /* Numeric data displays with tabular numbers for perfect columnar alignment */
@@ -53,37 +89,87 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(126, 108, 96, 0.25);
+    background: rgba(100, 116, 139, 0.25);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(126, 108, 96, 0.45);
+    background: rgba(100, 116, 139, 0.45);
   }
 }
 
-/* Reusable brand utility classes */
-.bg-espresso { background-color: #33271F; }
-.bg-espresso:hover { background-color: #241A14; }
-.bg-espresso-light { background-color: #ECE7E3; }
-.border-espresso { border-color: #33271F; }
+/* Hybrid A+C Brand Utility Classes */
+.bg-navy { background-color: #0A192F; }
+.bg-navy:hover { background-color: #1E293B; }
+.bg-navy-light { background-color: #F1F5F9; }
+.text-navy { color: #0A192F; }
+.border-navy { border-color: #0A192F; }
 
-.bg-walnut { background-color: #76533E; }
-.bg-walnut:hover { background-color: #5C3E2D; }
-.bg-walnut-light { background-color: #F2ECE7; }
-.text-walnut { color: #76533E; }
-.border-walnut { border-color: #76533E; }
+.bg-gold { background-color: #C5A059; }
+.bg-gold-light { background-color: #FDF9F0; }
+.text-gold { color: #C5A059; }
+.border-gold { border-color: #C5A059; }
 
-.bg-warm-ivory { background-color: #F7F4EF; }
-.bg-ivory-muted { background-color: #EFEBE4; }
+/* Backward compatibility classes (mapped to elegant Oxford navy and slate) */
+.bg-espresso { background-color: #0F172A; }
+.bg-espresso:hover { background-color: #020617; }
+.bg-espresso-light { background-color: #F1F5F9; }
+.border-espresso { border-color: #0F172A; }
+
+.bg-walnut { background-color: #0A192F; }
+.bg-walnut:hover { background-color: #1E293B; }
+.bg-walnut-light { background-color: #F1F5F9; }
+.text-walnut { color: #0A192F; }
+.border-walnut { border-color: #0A192F; }
+
+.bg-warm-ivory { background-color: #F8FAFC; }
+.bg-ivory-muted { background-color: #F1F5F9; }
 .bg-surface-white { background-color: #FFFFFF; }
-.text-warmIvory, .text-warm-ivory { color: #F7F4EF; }
+.text-warmIvory, .text-warm-ivory { color: #F8FAFC; }
 
-.text-espresso { color: #33271F; }
-.text-taupe { color: #7E6C60; }
-.text-taupe-muted { color: #A58A73; }
+.text-espresso { color: #0F172A; }
+.text-taupe { color: #475569; }
+.text-taupe-muted { color: #64748B; }
 
-.border-sandstone { border-color: #D8C5B3; }
-.border-hairline { border-color: #EBE3DA; }
+.border-sandstone { border-color: #CBD5E1; }
+.border-hairline { border-color: #E2E8F0; }
+
+/* Glassmorphism Presets */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), inset 0 1px 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04), inset 0 1px 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.glass-card-hover {
+  transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.glass-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.08), inset 0 1px 1px 0 rgba(255, 255, 255, 0.95);
+  border-color: rgba(197, 160, 89, 0.4);
+}
+
+.glass-navy-pill {
+  background: #0A192F;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(10, 25, 47, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+
+.glass-gold-pill {
+  background: linear-gradient(135deg, rgba(197, 160, 89, 0.15) 0%, rgba(212, 175, 55, 0.08) 100%);
+  border: 1px solid rgba(197, 160, 89, 0.35);
+  color: #8C6D28;
+}
 
 /* Subtle active press effect */
 .pressable {
@@ -92,4 +178,3 @@
 .pressable:active {
   transform: scale(0.985);
 }
-

@@ -66,11 +66,11 @@ export default function StudentsManagementPage() {
 
   const filteredStudents = useMemo(() => {
     return students.filter(s => {
-      const fullName = `${s.first_name} ${s.last_name || ''}`.toLowerCase();
+      const fullName = `${s.first_name || ''} ${s.last_name || ''}`.toLowerCase();
       const adm = (s.admission_number || '').toLowerCase();
-      const q = searchQuery.toLowerCase();
+      const q = (searchQuery || '').toLowerCase();
       const matchesSearch = !q || fullName.includes(q) || adm.includes(q);
-      const matchesStatus = statusFilter === 'ALL' || s.status.toLowerCase() === statusFilter.toLowerCase();
+      const matchesStatus = statusFilter === 'ALL' || (s.status || '').toLowerCase() === (statusFilter || '').toLowerCase();
       return matchesSearch && matchesStatus;
     });
   }, [students, searchQuery, statusFilter]);
@@ -147,15 +147,18 @@ export default function StudentsManagementPage() {
     {
       key: 'status',
       header: 'Status',
-      render: row => (
-        <Badge
-          variant={row.status.toLowerCase() === 'active' ? 'success' : 'neutral'}
-          size="sm"
-          dot
-        >
-          {row.status}
-        </Badge>
-      ),
+      render: row => {
+        const s = (row.status || 'Active').toLowerCase();
+        return (
+          <Badge
+            variant={s === 'active' ? 'success' : 'neutral'}
+            size="sm"
+            dot
+          >
+            {row.status || 'Active'}
+          </Badge>
+        );
+      },
     },
     {
       key: 'actions',
@@ -282,8 +285,8 @@ export default function StudentsManagementPage() {
                   <div className="text-taupe">{selectedStudent.gender} • Blood Group: {selectedStudent.blood_group || 'O+'}</div>
                 </div>
               </div>
-              <Badge variant={selectedStudent.status.toLowerCase() === 'active' ? 'success' : 'neutral'} dot>
-                {selectedStudent.status}
+              <Badge variant={(selectedStudent.status || '').toLowerCase() === 'active' ? 'success' : 'neutral'} dot>
+                {selectedStudent.status || 'Active'}
               </Badge>
             </div>
 

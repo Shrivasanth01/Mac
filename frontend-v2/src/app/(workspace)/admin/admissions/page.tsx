@@ -43,11 +43,11 @@ export default function AdmissionsPage() {
 
   const filteredApps = useMemo(() => {
     return applications.filter(a => {
-      const name = `${a.first_name} ${a.last_name}`.toLowerCase();
+      const name = `${a.first_name || ''} ${a.last_name || ''}`.toLowerCase();
       const num = (a.application_number || '').toLowerCase();
-      const q = searchQuery.toLowerCase();
+      const q = (searchQuery || '').toLowerCase();
       const matchesSearch = !q || name.includes(q) || num.includes(q);
-      const matchesStage = stageFilter === 'ALL' || (a.current_stage || '').toLowerCase() === stageFilter.toLowerCase();
+      const matchesStage = stageFilter === 'ALL' || (a.current_stage || '').toLowerCase() === (stageFilter || '').toLowerCase();
       return matchesSearch && matchesStage;
     });
   }, [applications, searchQuery, stageFilter]);
@@ -124,15 +124,18 @@ export default function AdmissionsPage() {
     {
       key: 'status',
       header: 'Status',
-      render: row => (
-        <Badge
-          variant={row.status.toLowerCase() === 'accepted' ? 'success' : row.status.toLowerCase() === 'rejected' ? 'error' : 'neutral'}
-          size="sm"
-          dot
-        >
-          {row.status}
-        </Badge>
-      ),
+      render: row => {
+        const s = (row.status || 'Pending').toLowerCase();
+        return (
+          <Badge
+            variant={s === 'accepted' ? 'success' : s === 'rejected' ? 'error' : 'neutral'}
+            size="sm"
+            dot
+          >
+            {row.status || 'Pending'}
+          </Badge>
+        );
+      },
     },
     {
       key: 'actions',

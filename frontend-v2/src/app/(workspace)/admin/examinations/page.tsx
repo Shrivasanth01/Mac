@@ -48,10 +48,10 @@ export default function ExaminationsManagementPage() {
 
   const filteredExams = useMemo(() => {
     return exams.filter(e => {
-      const name = e.name.toLowerCase();
-      const q = searchQuery.toLowerCase();
+      const name = (e.name || '').toLowerCase();
+      const q = (searchQuery || '').toLowerCase();
       const matchesSearch = !q || name.includes(q);
-      const matchesType = typeFilter === 'ALL' || e.exam_type?.toLowerCase() === typeFilter.toLowerCase();
+      const matchesType = typeFilter === 'ALL' || (e.exam_type || '').toLowerCase() === (typeFilter || '').toLowerCase();
       return matchesSearch && matchesType;
     });
   }, [exams, searchQuery, typeFilter]);
