@@ -1,4 +1,4 @@
-@echo off
+    @echo off
 title MM Education Suite - Frontend v2 (Port 3001)
 echo ===================================================
 echo   MM Education Suite - Premium Modern Frontend v2
