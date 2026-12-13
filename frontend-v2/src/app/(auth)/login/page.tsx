@@ -258,11 +258,10 @@ export default function LoginPage() {
 
           {/* Quick Demonstration Personas */}
           <div className="mt-6 pt-5 border-t border-white/25 relative z-10">
-            <div className="flex items-center justify-between mb-2.5">
+            <div className="mb-2.5">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-white/90 drop-shadow-xs">
                 Quick Role Demo Credentials
               </span>
-              <span className="text-[10px] text-white/70">Click to fill</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
